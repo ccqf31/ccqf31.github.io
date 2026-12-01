@@ -94,6 +94,23 @@ JOURS_FR = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanc
 MOIS_FR = ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre")
 
 
+def meteo_figee(page):
+    """Copie autonome : les visionneuses de fichiers bloquent souvent les appels à Open-Meteo, et la météo
+    de la semaine resterait masquée. On y intègre donc les prévisions du moment, comme sur le site."""
+    import urllib.request
+    m = re.search(r'var METEO_URL="([^"]+)"\+\s*"([^"]+)";', page)
+    if not m or "meteo=null,meteoAt=0" not in page:
+        return page, ", sans météo"
+    try:
+        with urllib.request.urlopen(urllib.request.Request(m.group(1) + m.group(2), headers={"User-Agent": "cyclo-quint-fonsegrives-site"}),
+                                    timeout=30) as rep:
+            prevision = json.loads(rep.read())
+    except Exception as err:
+        return page, f", sans météo ({err})"
+    figee = json.dumps(prevision, separators=(",", ":")).replace("<", "\\u003c")
+    return page.replace("meteo=null,meteoAt=0", f"meteo={figee},meteoAt=Date.now()", 1), ", météo du moment intégrée"
+
+
 def cyclosportives_traces():
     """Aperçus des parcours calculés depuis leurs traces GPX par tools/cyclosportives.py, par lien GPX."""
     f = SOURCE / "cyclosportives-traces.json"
@@ -282,8 +299,9 @@ def main():
         apercu = assembler(integrees, differe=False)
         # Images de la section Tour de France (dossier tour/) intégrées elles aussi dans la copie autonome
         apercu = re.sub(r'src="(tour/[^"]+)"', lambda m: f'src="data:image/{Path(m.group(1)).suffix[1:]};base64,{b64(RACINE / m.group(1))}"', apercu)
+        apercu, note = meteo_figee(apercu)
         Path(args.apercu).write_text(apercu, encoding="utf-8")
-        print(f"Aperçu autonome : {args.apercu} ({len(apercu.encode()) // 1024} Ko)")
+        print(f"Aperçu autonome : {args.apercu} ({len(apercu.encode()) // 1024} Ko){note}")
 
 
 if __name__ == "__main__":
