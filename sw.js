@@ -1,5 +1,5 @@
-/* Service worker du CCQF · Cyclo-Club Quint-Fonsegrives, version 1.8.1 */
-const CACHE = "ccqf-1.8.1";
+/* Service worker du CCQF · Cyclo-Club Quint-Fonsegrives, version 1.8.2 */
+const CACHE = "ccqf-1.8.2";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./data/sorties.json",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png"];
 
