@@ -135,7 +135,7 @@ def cyclosportives_html():
         d = datetime.date.fromisoformat(c["date"])
         quand = f"{JOURS_FR[d.weekday()]} {1 if d.day == 1 else d.day}{'er' if d.day == 1 else ''} {MOIS_FR[d.month - 1]} {d.year}"
         lignes = "".join(
-            f'<li><b>{e(p["nom"])}</b><span class="cs-chiffres">{p["km"]} km · {p["dp"]:,} m D+</span>'.replace(f'{p["dp"]:,}', f'{p["dp"]:,}'.replace(",", "\u202f"))
+            f'<li><p class="cs-tete"><b>{e(p["nom"])}</b><span class="cs-chiffres">{p["km"]} km · {p["dp"]:,} m D+</span></p>'.replace(f'{p["dp"]:,}', f'{p["dp"]:,}'.replace(",", "\u202f"))
             + (f'<span class="cs-note">{e(p["note"])}</span>' if p.get("note") else "")
             + (f'<button type="button" class="cs-apercu" data-trace="{e(titre_parcours(c, p))}">Aperçu du parcours</button>'
                if (p.get("gpx") or p.get("openrunner")) in traces
