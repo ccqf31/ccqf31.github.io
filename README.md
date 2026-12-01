@@ -4,11 +4,12 @@ Site statique publié avec GitHub Pages.
 
 ## Contenu du dépôt
 
-- `index.html` : le site (une seule page, sections Le club, Sorties, Parcours, Saison, Adhésion, Commande maillot club, Contact, Application mobile).
+- `index.html` : le site (une seule page, sections Le club, Sorties avec la météo, Parcours, Saison, Tour de France, Cyclosportive, Photos, Adhésion, Commande maillot club, Contact, Application mobile).
 - `manifest.webmanifest`, `sw.js`, `icons/` : l'application installable sur Android et iPhone.
 - `data/sorties.json` : les sorties à venir et les parcours du club, lus par la page à chaque ouverture.
 - `tools/maj_calendrier.py` : met à jour `data/sorties.json` depuis le calendrier Google « FRF Cyclo » et OpenRunner.
 - `.github/workflows/maj-calendrier.yml` : lance cette mise à jour toutes les heures.
+- `tools/cyclosportives.py` : calcule les aperçus des parcours des cyclosportives à partir des traces GPX officielles.
 - `source/` : le modèle de la page (`template.html`), les images (`assets/`) et le script qui assemble le site (`build.py`).
 
 ## Modifier le site
@@ -69,3 +70,18 @@ La section « Cyclosportive » présente une fiche par épreuve, d'après `sourc
 lieu, édition, présentation, parcours (nom, km, dénivelé, remarque), site officiel et lien d'inscription.
 Pour ajouter une épreuve, ajouter une entrée à ce fichier puis assembler le site (`python3 source/build.py`).
 Les fiches sont rangées par date ; une épreuve passée n'est plus affichée à partir du lendemain.
+
+Chaque parcours peut avoir un bouton « Aperçu du parcours » :
+
+- `gpx` : lien de la trace GPX officielle de l'organisateur (La Lapébie). L'aperçu s'ouvre dans la même fenêtre
+  que les parcours du club : tracé, kilomètres, villages traversés, profil d'altitude, lien vers la trace GPX.
+  `arrivee` donne le nom du lieu d'arrivée quand il n'est pas celui du départ (Superbagnères).
+  Ces aperçus sont calculés une fois pour toutes, après avoir ajouté ou changé un lien GPX :
+
+      python3 tools/cyclosportives.py
+      python3 source/build.py
+
+  Le premier script télécharge les traces, écrit `source/cyclosportives-traces.json` et affiche pour chaque parcours
+  les kilomètres et le dénivelé calculés à côté des chiffres annoncés, pour vérifier que le lien est le bon.
+- `carte` : lien d'intégration OpenRunner (`https://www.openrunner.com/embed.html?code=…`), quand l'organisateur
+  ne publie pas de trace GPX (L'Ariégeoise) : la carte OpenRunner s'ouvre en plein écran.

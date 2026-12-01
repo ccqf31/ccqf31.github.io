@@ -44,5 +44,38 @@
     ],
     "site": "https://www.cyclosport-ariegeoise.com",
     "inscription": "https://in.njuko.com/ariegeoise-2027?currentPage=select-competition"
+  },
+  {
+    "nom": "La Lapébie",
+    "date": "2027-09-12",
+    "lieu": "Bagnères-de-Luchon (Haute-Garonne)",
+    "edition": "Créée en 1988 · 1 500 places",
+    "presentation": "Départ du parc des Thermes par les cols des Ares, de Menté et du Portillon, avec un passage en Espagne par le Val d’Aran. Inscriptions ouvertes : 45 € jusqu’au 28 février pour Eth Gran Camin et Eth Camino (puis 60 € et 70 €), 35 € pour Eth Pitchoun.",
+    "parcours": [
+      {
+        "nom": "Eth Gran Camin",
+        "km": 121,
+        "dp": 3380,
+        "note": "départ 9 h, arrivée au sommet de Superbagnères",
+        "arrivee": "Superbagnères",
+        "gpx": "https://lalapebie.fr/docs/eth-gran-camin-2027.gpx"
+      },
+      {
+        "nom": "Eth Camino",
+        "km": 105,
+        "dp": 2227,
+        "note": "départ 9 h, arrivée à Bagnères-de-Luchon",
+        "gpx": "https://lalapebie.fr/docs/eth-camino-2027.gpx"
+      },
+      {
+        "nom": "Eth Pitchoun",
+        "km": 58,
+        "dp": 886,
+        "note": "randonnée non chronométrée, départ 10 h 30",
+        "gpx": "https://lalapebie.fr/docs/eth-pitchoun-2027.gpx"
+      }
+    ],
+    "site": "https://lalapebie.fr",
+    "inscription": "https://pyreneeschrono.fr/evenement/la-lapebie/"
   }
 ]

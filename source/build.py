@@ -94,12 +94,33 @@ JOURS_FR = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanc
 MOIS_FR = ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre")
 
 
+def cyclosportives_traces():
+    """Aperçus des parcours calculés depuis leurs traces GPX par tools/cyclosportives.py, par lien GPX."""
+    f = SOURCE / "cyclosportives-traces.json"
+    return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+
+
+def cyclosportives_js():
+    """Données des aperçus pour la page : tracé et profil, titre, date et lieux de départ et d'arrivée."""
+    import datetime
+    traces, sortie = cyclosportives_traces(), {}
+    for c in json.loads((SOURCE / "cyclosportives.json").read_text(encoding="utf-8")):
+        d = datetime.date.fromisoformat(c["date"])
+        quand = f"{JOURS_FR[d.weekday()]} {1 if d.day == 1 else d.day}{'er' if d.day == 1 else ''} {MOIS_FR[d.month - 1]} {d.year}"
+        for p in c["parcours"]:
+            if p.get("gpx") in traces:
+                sortie[p["gpx"]] = dict(traces[p["gpx"]], titre=f"{c['nom']} · {p['nom']}", quand=f"{quand} · {c['lieu']}",
+                                        depart=c["lieu"].split(" (")[0], arrivee=p.get("arrivee"), dp=p["dp"])
+    return json.dumps(sortie, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+
+
 def cyclosportives_html():
     """Fiches de la section Cyclosportive, d'après source/cyclosportives.json, dans l'ordre des dates.
     Pour ajouter une cyclosportive : ajouter une entrée au fichier, puis assembler le site.
     « carte » d'un parcours : le lien d'intégration OpenRunner (embed.html?code=…) publié par l'organisateur."""
     import datetime
     e = html.escape
+    traces = cyclosportives_traces()
     fiches = []
     for c in sorted(json.loads((SOURCE / "cyclosportives.json").read_text(encoding="utf-8")), key=lambda c: c["date"]):
         d = datetime.date.fromisoformat(c["date"])
@@ -107,7 +128,8 @@ def cyclosportives_html():
         lignes = "".join(
             f'<li><b>{e(p["nom"])}</b><span class="cs-chiffres">{p["km"]} km · {p["dp"]:,} m D+</span>'.replace(f'{p["dp"]:,}', f'{p["dp"]:,}'.replace(",", "\u202f"))
             + (f'<span class="cs-note">{e(p["note"])}</span>' if p.get("note") else "")
-            + (f'<button type="button" class="cs-apercu" data-carte="{e(p["carte"])}" data-cap="{e(c["nom"] if p["nom"] == c["nom"] else c["nom"] + " · " + p["nom"])} · {p["km"]} km">'
+            + (f'<button type="button" class="cs-apercu" data-trace="{e(p["gpx"])}">Aperçu du parcours</button>' if p.get("gpx") in traces
+               else f'<button type="button" class="cs-apercu" data-carte="{e(p["carte"])}" data-cap="{e(c["nom"] if p["nom"] == c["nom"] else c["nom"] + " · " + p["nom"])} · {p["km"]} km">'
                f'Aperçu du parcours</button>' if p.get("carte") else "") + "</li>"
             for p in c["parcours"])
         boutons = ((f'<a class="cs-btn primary" href="{e(c["inscription"])}" target="_blank" rel="noopener">S’inscrire ↗</a>'
@@ -211,6 +233,7 @@ def assembler(photos, differe=True):
                    .replace("__DATA__", donnees_js)
                    .replace("__GALERIE__", galerie_html(photos, differe))
                    .replace("__CYCLOSPORTIVES__", cyclosportives_html())
+                   .replace("__CS_TRACES__", cyclosportives_js())
                    .replace("__PHOTOS__", json.dumps([{k: v for k, v in p.items() if k in ("w", "h", "l", "u")} for p in photos],
                                                      ensure_ascii=False).replace("<", "\\u003c"))
                    .replace("__VERSION__", VERSION).replace("__DATE__", DATE)

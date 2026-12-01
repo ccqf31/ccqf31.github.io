@@ -330,6 +330,13 @@ a.store{text-decoration:none}
 .m-vil circle{fill:var(--ink);stroke:var(--surface);stroke-width:1.5}
 .m-vil text{fill:var(--ink);font-family:var(--body);font-weight:600;font-size:11.5px;paint-order:stroke;stroke:var(--paper);stroke-width:3.5px;stroke-linejoin:round}
 .sheet-legend{font-size:.85rem;color:var(--muted)}
+/* Profil d'altitude sous la carte de l'aperçu */
+.sheet-prof{height:120px;flex:none}
+.sheet-prof svg{display:block;width:100%;height:100%}
+.sp-grid{stroke:var(--line);stroke-width:1}
+.sp-axis{fill:var(--muted);font-family:var(--mono);font-size:10px}
+.sp-peak{fill:var(--vert-text)}
+.m-end{fill:var(--ink);stroke:var(--surface);stroke-width:2}
 .sheet-links{display:flex;flex-wrap:wrap;gap:.6rem}
 .sheet-links a{flex:1 1 12rem;display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:48px;padding:.5rem 1rem;border:1px solid var(--line);border-radius:6px;text-decoration:none;font-weight:600;color:var(--ink)}
 .sheet-links a.primary{background:var(--vert);border-color:var(--vert);color:var(--on-vert)}
@@ -1214,10 +1221,12 @@ html.locked{overflow:hidden}
     <button class="sheet-close" type="button" id="sheet-close" aria-label="Fermer l’aperçu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <div class="sheet-map" id="sheet-map" role="img"></div>
-  <p class="sheet-legend">Point jaune : départ et arrivée, parking derrière la mairie. Les flèches donnent le sens du parcours, les pastilles les kilomètres, les petits points les principaux villages traversés.</p>
+  <div class="sheet-prof" id="sheet-prof" role="img"></div>
+  <p class="sheet-legend" id="sheet-legend">Point jaune : départ et arrivée, parking derrière la mairie. Les flèches donnent le sens du parcours, les pastilles les kilomètres, les petits points les principaux villages traversés.</p>
   <div class="sheet-links">
     <a class="primary" id="sheet-garmin" href="https://connect.garmin.com/" target="_blank" rel="noopener">Ouvrir dans Garmin Connect</a>
     <a id="sheet-or" href="https://www.openrunner.com/" target="_blank" rel="noopener">Ouvrir dans OpenRunner</a>
+    <a id="sheet-gpx" href="#" target="_blank" rel="noopener" hidden>Trace GPX officielle</a>
   </div>
 </div>
 
@@ -1598,44 +1607,99 @@ html.locked{overflow:hidden}
     if(!W||!H)return;
     var P=sheetP,f=projector(P,W,H,30),q=P.pts.map(f),ck=cumKm(P),st=q[0];
     var s='<svg viewBox="0 0 '+W+' '+H+'" aria-hidden="true"><path class="m-line" d="'+pathOf(q)+'"/>'+arrows(q,"m-arrow",7);
-    var placed=[st];
+    /* Arrivée à plus d'un kilomètre du départ (Superbagnères…) : un point noir et son nom ; comme au départ,
+       une pastille qui tomberait dessus n'est pas dessinée */
+    var fin=q[q.length-1],a=P.pts[0],z=P.pts[P.pts.length-1],arrivee="";
+    var finale=Math.hypot((z[0]-a[0])*111,(z[1]-a[1])*111*Math.cos(a[0]*Math.PI/180))>1;
+    var placed=finale?[st,fin]:[st],pastilles=[];
     for(var k=10;k<P.km-3;k+=10){
       var i=0;
       while(i<ck.length-1&&ck[i]<k)i++;
       var p=q[i];
       if(placed.some(function(o){return Math.hypot(o[0]-p[0],o[1]-p[1])<26;}))continue;
-      placed.push(p);
+      placed.push(p);pastilles.push(p);
       s+='<g class="m-km"><circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="11"/>'+
          '<text x="'+p[0].toFixed(1)+'" y="'+(p[1]+3.5).toFixed(1)+'" text-anchor="middle">'+k+'</text></g>';
     }
+    /* Noms du départ et de l'arrivée : la première place libre autour du point (pastilles, points, autre nom),
+       en restant dans la carte ; sinon la place la moins encombrée */
+    function chevauche(b,o){return Math.max(0,Math.min(b[2],o[2])-Math.max(b[0],o[0]))*Math.max(0,Math.min(b[3],o[3])-Math.max(b[1],o[1]));}
+    function placerNom(p,texte,droite,occupe){
+      var lw=texte.length*6.6,best=null;
+      [[22,12],[-12,12],[4,14],[38,12],[-28,12]].forEach(function(c){
+        [droite,!droite].forEach(function(d){
+          var x=d?Math.min(p[0]+c[1],W-4-lw):Math.max(p[0]-c[1],4+lw),y=p[1]+c[0];
+          var b=d?[x,y-11,x+lw,y+3]:[x-lw,y-11,x,y+3];
+          var gene=occupe.reduce(function(t,o){return t+chevauche(b,o);},y-11<2||y+3>H-2?1e6:0);
+          if(!best||gene<best.gene)best={x:x,y:y,a:d?"start":"end",b:b,gene:gene};
+        });
+      });
+      occupe.push(best.b);
+      return '<text class="m-label" x="'+best.x.toFixed(1)+'" y="'+best.y.toFixed(1)+'" text-anchor="'+best.a+'">'+esc(texte)+'</text>';
+    }
+    var left=st[0]<W/2,boite=function(o,r){return [o[0]-r,o[1]-r,o[0]+r,o[1]+r];};
+    var points=P.vi.map(function(v){return f(v.pt);});
+    var fixes=pastilles.map(function(o){return boite(o,12);}).concat([boite(st,9)],finale?[boite(fin,8)]:[]);
+    var occupe=fixes.concat(points.map(function(o){return boite(o,5);}));
+    var depart=placerNom(st,"Départ · "+(sheetInfo.depart||"mairie"),left,occupe);
+    if(finale)arrivee=placerNom(fin,"Arrivée"+(sheetInfo.arrivee?" · "+sheetInfo.arrivee:""),fin[0]>=st[0],occupe);
     /* Villages : un point et le nom, à droite du point ou sinon à gauche ; un nom qui chevaucherait
-       le départ, une pastille ou un autre nom n'est pas écrit (la liste au-dessus de la carte les donne tous) */
-    var left=st[0]<W/2;
-    var boxes=[left?[st[0]-12,st[1]-12,st[0]+120,st[1]+30]:[st[0]-120,st[1]-12,st[0]+12,st[1]+30]]
-      .concat(placed.slice(1).map(function(o){return [o[0]-12,o[1]-12,o[0]+12,o[1]+12];}));
-    P.vi.forEach(function(v){
-      var p=f(v.pt),w=v.nom.length*6.4;
+       le départ, l'arrivée, une pastille ou un autre nom n'est pas écrit (la liste au-dessus de la carte les donne tous) */
+    var boxes=fixes.concat(occupe.slice(fixes.length+points.length));
+    P.vi.forEach(function(v,n){
+      var p=points[n],w=v.nom.length*6.4;
+      if(pastilles.some(function(o){return Math.hypot(o[0]-p[0],o[1]-p[1])<14;}))return;   /* caché par une pastille */
+      var autres=points.filter(function(o,m){return m!==n;}).map(function(o){return [o[0]-5,o[1]-5,o[0]+5,o[1]+5];});
       var side=[[p[0]+8,"start",p[0]+8,p[0]+8+w],[p[0]-8,"end",p[0]-8-w,p[0]-8]].filter(function(c){
         var b=[c[2],p[1]-9,c[3],p[1]+5];
-        return b[0]>=2&&b[2]<=W-2&&!boxes.some(function(o){return b[0]<o[2]&&o[0]<b[2]&&b[1]<o[3]&&o[1]<b[3];});
+        return b[0]>=2&&b[2]<=W-2&&!boxes.concat(autres).some(function(o){return b[0]<o[2]&&o[0]<b[2]&&b[1]<o[3]&&o[1]<b[3];});
       })[0];
       if(side)boxes.push([side[2],p[1]-9,side[3],p[1]+5]);
       s+='<g class="m-vil"><circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="3.5"/>'+
         (side?'<text x="'+side[0].toFixed(1)+'" y="'+(p[1]+4).toFixed(1)+'" text-anchor="'+side[1]+'">'+esc(v.nom)+'</text>':'')+'</g>';
     });
-    s+='<circle class="m-start" cx="'+st[0].toFixed(1)+'" cy="'+st[1].toFixed(1)+'" r="8"/>'+
-       '<text class="m-label" x="'+(left?st[0]+14:st[0]-14).toFixed(1)+'" y="'+(st[1]+22).toFixed(1)+'" text-anchor="'+(left?"start":"end")+'">Départ · mairie</text>';
+    if(finale)s+='<circle class="m-end" cx="'+fin[0].toFixed(1)+'" cy="'+fin[1].toFixed(1)+'" r="7"/>'+arrivee;
+    s+='<circle class="m-start" cx="'+st[0].toFixed(1)+'" cy="'+st[1].toFixed(1)+'" r="8"/>'+depart;
     sheetMap.innerHTML=s+'</svg>';
+    renderSheetProfile();
   }
+  /* Profil d'altitude du parcours affiché, sous la carte : altitudes du point bas et du point haut, kilomètres */
+  function renderSheetProfile(){
+    var box=document.getElementById("sheet-prof"),P=sheetP,W=box.clientWidth,H=box.clientHeight;
+    if(!P||!W||!H)return;
+    var m={l:46,r:10,t:16,b:20},w=W-m.l-m.r,h=H-m.t-m.b;
+    var lo=Math.floor(P.min/100)*100,hi=Math.max(lo+200,Math.ceil(P.max/100)*100);
+    function X(km){return m.l+w*Math.min(km,P.km)/P.km;}
+    function Y(a){return m.t+h*(1-(a-lo)/(hi-lo));}
+    var d=P.elev.map(function(v,i){return (i?"L":"M")+X(i*P.step).toFixed(1)+" "+Y(v).toFixed(1);}).join("");
+    var s='<svg viewBox="0 0 '+W+' '+H+'" aria-hidden="true">';
+    [lo,hi].forEach(function(a){
+      s+='<line class="sp-grid" x1="'+m.l+'" x2="'+(W-m.r)+'" y1="'+Y(a).toFixed(1)+'" y2="'+Y(a).toFixed(1)+'"/>'+
+         '<text class="sp-axis" x="'+(m.l-6)+'" y="'+(Y(a)+3.5).toFixed(1)+'" text-anchor="end">'+nf(a)+' m</text>';
+    });
+    s+='<path class="cp-area" d="'+d+'L'+X(P.km).toFixed(1)+' '+Y(lo).toFixed(1)+'L'+m.l+' '+Y(lo).toFixed(1)+'Z"/><path class="cp-line" d="'+d+'"/>';
+    var pas=P.km>80?20:10;
+    for(var k=0;k<P.km&&X(k)<W-m.r-60;k+=pas)s+='<text class="sp-axis" x="'+X(k).toFixed(1)+'" y="'+(H-5)+'" text-anchor="'+(k?"middle":"start")+'">'+k+'</text>';
+    s+='<text class="sp-axis" x="'+(W-m.r)+'" y="'+(H-5)+'" text-anchor="end">'+kmText(P)+' km</text>';
+    var px=X(P.peakI*P.step),py=Y(P.max),cote=px>W-90?"end":px<m.l+60?"start":"middle";
+    s+='<circle class="sp-peak" cx="'+px.toFixed(1)+'" cy="'+py.toFixed(1)+'" r="3"/>'+
+       '<text class="sp-axis" x="'+px.toFixed(1)+'" y="'+(py-6).toFixed(1)+'" text-anchor="'+cote+'">'+nf(P.max)+' m</text>';
+    box.innerHTML=s+'</svg>';
+    box.setAttribute("aria-label","Profil d’altitude : de "+nf(P.min)+" à "+nf(P.max)+" m, "+nf(P.up)+" m de dénivelé positif sur "+kmText(P)+" km.");
+  }
+  var LEGENDE_CLUB=document.getElementById("sheet-legend").textContent,sheetInfo={};
   function showSheet(P,info,btn){
-    sheetP=P;
+    sheetP=P;sheetInfo=info;
     document.getElementById("sheet-when").textContent=info.when;
     document.getElementById("sheet-title").textContent=info.title;
-    document.getElementById("sheet-stats").textContent=(info.sens?cap(info.sens)+" · ":"")+kmText(P)+" km · "+nf(P.up)+" m D+ · point haut "+P.max+" m";
+    document.getElementById("sheet-stats").textContent=(info.sens?cap(info.sens)+" · ":"")+kmText(P)+" km · "+nf(P.up)+" m D+ · point haut "+nf(P.max)+" m";
     var vil=document.getElementById("sheet-villages");
     vil.hidden=!P.vi.length;
     vil.innerHTML=P.vi.length?"Par "+P.vi.map(function(v){return "<b>"+esc(v.nom)+"</b>";}).join(" · "):"";
-    sheetMap.setAttribute("aria-label","Tracé GPS du "+info.title+(info.sens?", "+info.sens:"")+" : parcours de "+kmText(P)+" km au départ de la mairie de Quint-Fonsegrives.");
+    sheetMap.setAttribute("aria-label","Tracé GPS du "+info.title+(info.sens?", "+info.sens:"")+" : parcours de "+kmText(P)+" km au départ "+(info.depart?"de "+info.depart:"de la mairie de Quint-Fonsegrives")+".");
+    document.getElementById("sheet-legend").textContent=info.legende||LEGENDE_CLUB;
+    var gpx=document.getElementById("sheet-gpx");
+    gpx.hidden=!info.gpx;if(info.gpx)gpx.href=info.gpx;
     var g=document.getElementById("sheet-garmin"),o=document.getElementById("sheet-or");
     g.hidden=!info.g;if(info.g)g.href=info.g;
     o.hidden=!P.or;if(P.or)o.href=P.or;
@@ -2081,7 +2145,7 @@ html.locked{overflow:hidden}
     }
     window.addEventListener("popstate",function(){fermer(true);});
     /* Carte OpenRunner d'un parcours (lien d'intégration de l'organisateur), chargée seulement au toucher */
-    document.querySelectorAll(".cs-apercu").forEach(function(b){
+    document.querySelectorAll(".cs-apercu[data-carte]").forEach(function(b){
       b.addEventListener("click",function(){
         box.classList.add("carte");img.hidden=true;hint.hidden=true;credit.hidden=false;
         carte=document.createElement("iframe");
@@ -2106,6 +2170,19 @@ html.locked{overflow:hidden}
     document.addEventListener("keydown",function(ev){if(ev.key==="Escape")fermer();});
     window.addEventListener("resize",taille);
   })();
+
+  /* Cyclosportives : aperçu d'un parcours d'après la trace GPX publiée par l'organisateur */
+  var CS_TRACES=__CS_TRACES__;
+  document.querySelectorAll(".cs-apercu[data-trace]").forEach(function(b){
+    b.addEventListener("click",function(){
+      var t=CS_TRACES[b.dataset.trace];if(!t)return;
+      var el=decodeValues(t.pe,1);
+      var P={elev:el,pts:decodeValues(t.ps,2).map(function(q){return [q[0]/1e5,q[1]/1e5];}),km:t.len/1000,step:t.st/1000,
+        min:t.min,max:t.max,peakI:el.indexOf(Math.max.apply(null,el)),up:t.dp||t.up,vi:villagesOf(t.vi)};
+      showSheet(P,{when:cap(t.quand),title:t.titre,sens:"",g:null,gpx:b.dataset.trace,depart:t.depart,arrivee:t.arrivee,
+        legende:"Point jaune : départ à "+t.depart+(t.arrivee?", point noir : arrivée à "+t.arrivee:"")+". Les flèches donnent le sens du parcours, les pastilles les kilomètres, les petits points les principaux villages français traversés. Tracé d’après la trace GPX de l’organisateur."},b);
+    });
+  });
 
   /* Cyclosportives : une épreuve passée n'est plus affichée (en attendant la date de l'édition suivante) */
   document.querySelectorAll("#cs-liste .cs").forEach(function(c){
