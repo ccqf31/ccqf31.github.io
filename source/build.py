@@ -117,7 +117,8 @@ def cyclosportives_js():
 def cyclosportives_html():
     """Fiches de la section Cyclosportive, d'après source/cyclosportives.json, dans l'ordre des dates.
     Pour ajouter une cyclosportive : ajouter une entrée au fichier, puis assembler le site.
-    « carte » d'un parcours : le lien d'intégration OpenRunner (embed.html?code=…) publié par l'organisateur."""
+    Aperçu d'un parcours : d'après sa trace GPX officielle (« gpx », voir tools/cyclosportives.py), ou sinon
+    la page officielle du parcours (« page ») chez l'organisateur, qui montre sa carte et son profil."""
     import datetime
     e = html.escape
     traces = cyclosportives_traces()
@@ -129,8 +130,8 @@ def cyclosportives_html():
             f'<li><b>{e(p["nom"])}</b><span class="cs-chiffres">{p["km"]} km · {p["dp"]:,} m D+</span>'.replace(f'{p["dp"]:,}', f'{p["dp"]:,}'.replace(",", "\u202f"))
             + (f'<span class="cs-note">{e(p["note"])}</span>' if p.get("note") else "")
             + (f'<button type="button" class="cs-apercu" data-trace="{e(p["gpx"])}">Aperçu du parcours</button>' if p.get("gpx") in traces
-               else f'<button type="button" class="cs-apercu" data-carte="{e(p["carte"])}" data-cap="{e(c["nom"] if p["nom"] == c["nom"] else c["nom"] + " · " + p["nom"])} · {p["km"]} km">'
-               f'Aperçu du parcours</button>' if p.get("carte") else "") + "</li>"
+               else f'<a class="cs-apercu" href="{e(p["page"])}" target="_blank" rel="noopener">Aperçu du parcours ↗</a>'
+               if p.get("page") else "") + "</li>"
             for p in c["parcours"])
         boutons = ((f'<a class="cs-btn primary" href="{e(c["inscription"])}" target="_blank" rel="noopener">S’inscrire ↗</a>'
                     if c.get("inscription") else "")

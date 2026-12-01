@@ -83,5 +83,6 @@ Chaque parcours peut avoir un bouton « Aperçu du parcours » :
 
   Le premier script télécharge les traces, écrit `source/cyclosportives-traces.json` et affiche pour chaque parcours
   les kilomètres et le dénivelé calculés à côté des chiffres annoncés, pour vérifier que le lien est le bon.
-- `carte` : lien d'intégration OpenRunner (`https://www.openrunner.com/embed.html?code=…`), quand l'organisateur
-  ne publie pas de trace GPX (L'Ariégeoise) : la carte OpenRunner s'ouvre en plein écran.
+- `page` : quand l'organisateur ne publie pas de trace GPX (L'Ariégeoise), le lien de la page officielle du parcours,
+  qui montre sa carte et son profil. Le bouton ouvre cette page dans un nouvel onglet. Les cartes OpenRunner
+  « intégrées » des organisateurs ne s'affichent pas dans une autre page que la leur (page blanche) : ne pas les utiliser.
