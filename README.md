@@ -73,16 +73,20 @@ Les fiches sont rangées par date ; une épreuve passée n'est plus affichée à
 
 Chaque parcours peut avoir un bouton « Aperçu du parcours » :
 
-- `gpx` : lien de la trace GPX officielle de l'organisateur (La Lapébie). L'aperçu s'ouvre dans la même fenêtre
-  que les parcours du club : tracé, kilomètres, villages traversés, profil d'altitude, lien vers la trace GPX.
+- `gpx` : lien de la trace GPX officielle de l'organisateur (La Lapébie), ou `openrunner` : lien d'un parcours
+  OpenRunner public, sous la forme `https://www.openrunner.com/route-details/12345678` (L'Ariégeoise).
+  L'aperçu s'ouvre dans la même fenêtre que les parcours du club : tracé, kilomètres, villages traversés,
+  profil d'altitude, lien vers la trace GPX ou vers OpenRunner. Deux parcours peuvent avoir le même lien
+  (La Passéjade et Elles font l'Ariégeoise).
   `arrivee` donne le nom du lieu d'arrivée quand il n'est pas celui du départ (Superbagnères).
-  Ces aperçus sont calculés une fois pour toutes, après avoir ajouté ou changé un lien GPX :
+  Ces aperçus sont calculés une fois pour toutes, après avoir ajouté ou changé un lien GPX ou OpenRunner :
 
       python3 tools/cyclosportives.py
       python3 source/build.py
 
   Le premier script télécharge les traces, écrit `source/cyclosportives-traces.json` et affiche pour chaque parcours
   les kilomètres et le dénivelé calculés à côté des chiffres annoncés, pour vérifier que le lien est le bon.
-- `page` : quand l'organisateur ne publie pas de trace GPX (L'Ariégeoise), le lien de la page officielle du parcours,
-  qui montre sa carte et son profil. Le bouton ouvre cette page dans un nouvel onglet. Les cartes OpenRunner
-  « intégrées » des organisateurs ne s'affichent pas dans une autre page que la leur (page blanche) : ne pas les utiliser.
+- `page` : la page officielle du parcours chez l'organisateur. Elle sert quand le parcours n'a ni trace GPX
+  ni lien OpenRunner : le bouton ouvre alors cette page dans un nouvel onglet. Les cartes OpenRunner
+  « intégrées » des organisateurs (`embed.html?code=…`) ne s'affichent pas dans une autre page que la leur
+  (page blanche) : ne pas les utiliser, demander plutôt le lien `route-details` du parcours.

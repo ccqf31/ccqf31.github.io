@@ -100,6 +100,11 @@ def cyclosportives_traces():
     return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
 
 
+def titre_parcours(c, p):
+    """« La Lapébie · Eth Camino », ou seulement « L’Ariégeoise » pour le parcours qui porte le nom de l'épreuve."""
+    return c["nom"] if p["nom"] == c["nom"] else f"{c['nom']} · {p['nom']}"
+
+
 def cyclosportives_js():
     """Données des aperçus pour la page : tracé et profil, titre, date et lieux de départ et d'arrivée."""
     import datetime
@@ -108,16 +113,19 @@ def cyclosportives_js():
         d = datetime.date.fromisoformat(c["date"])
         quand = f"{JOURS_FR[d.weekday()]} {1 if d.day == 1 else d.day}{'er' if d.day == 1 else ''} {MOIS_FR[d.month - 1]} {d.year}"
         for p in c["parcours"]:
-            if p.get("gpx") in traces:
-                sortie[p["gpx"]] = dict(traces[p["gpx"]], titre=f"{c['nom']} · {p['nom']}", quand=f"{quand} · {c['lieu']}",
-                                        depart=c["lieu"].split(" (")[0], arrivee=p.get("arrivee"), dp=p["dp"])
+            lien = p.get("gpx") or p.get("openrunner")
+            if lien in traces:   # une clé par parcours : deux parcours peuvent avoir la même trace (Passéjade)
+                sortie[titre_parcours(c, p)] = dict(traces[lien], titre=titre_parcours(c, p), quand=f"{quand} · {c['lieu']}",
+                                    depart=c["lieu"].split(" (")[0], arrivee=p.get("arrivee"), dp=p["dp"],
+                                    gpx=p.get("gpx"), openrunner=p.get("openrunner"))
     return json.dumps(sortie, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
 
 
 def cyclosportives_html():
     """Fiches de la section Cyclosportive, d'après source/cyclosportives.json, dans l'ordre des dates.
     Pour ajouter une cyclosportive : ajouter une entrée au fichier, puis assembler le site.
-    Aperçu d'un parcours : d'après sa trace GPX officielle (« gpx », voir tools/cyclosportives.py), ou sinon
+    Aperçu d'un parcours : d'après sa trace GPX officielle (« gpx ») ou son parcours OpenRunner public
+    (« openrunner »), voir tools/cyclosportives.py ; ou sinon
     la page officielle du parcours (« page ») chez l'organisateur, qui montre sa carte et son profil."""
     import datetime
     e = html.escape
@@ -129,7 +137,8 @@ def cyclosportives_html():
         lignes = "".join(
             f'<li><b>{e(p["nom"])}</b><span class="cs-chiffres">{p["km"]} km · {p["dp"]:,} m D+</span>'.replace(f'{p["dp"]:,}', f'{p["dp"]:,}'.replace(",", "\u202f"))
             + (f'<span class="cs-note">{e(p["note"])}</span>' if p.get("note") else "")
-            + (f'<button type="button" class="cs-apercu" data-trace="{e(p["gpx"])}">Aperçu du parcours</button>' if p.get("gpx") in traces
+            + (f'<button type="button" class="cs-apercu" data-trace="{e(titre_parcours(c, p))}">Aperçu du parcours</button>'
+               if (p.get("gpx") or p.get("openrunner")) in traces
                else f'<a class="cs-apercu" href="{e(p["page"])}" target="_blank" rel="noopener">Aperçu du parcours ↗</a>'
                if p.get("page") else "") + "</li>"
             for p in c["parcours"])

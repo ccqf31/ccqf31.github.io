@@ -11,6 +11,7 @@
         "km": 152,
         "dp": 3300,
         "note": "cinq cols pyrénéens",
+        "openrunner": "https://www.openrunner.com/route-details/25654382",
         "page": "https://www.cyclosport-ariegeoise.com/ariegeoise-cyclosportive/ariegeoise-fr/"
       },
       {
@@ -18,6 +19,7 @@
         "km": 107,
         "dp": 2300,
         "note": "trois grandes ascensions",
+        "openrunner": "https://www.openrunner.com/route-details/25654405",
         "page": "https://www.cyclosport-ariegeoise.com/ariegeoise-cyclosportive/parcours-mountagnole/"
       },
       {
@@ -25,6 +27,7 @@
         "km": 90,
         "dp": 1600,
         "note": "par le col d’Uscla",
+        "openrunner": "https://www.openrunner.com/route-details/25654426",
         "page": "https://www.cyclosport-ariegeoise.com/ariegeoise-cyclosportive/parcours-rapaillou/"
       },
       {
@@ -32,6 +35,7 @@
         "km": 57,
         "dp": 700,
         "note": "randonnée non chronométrée, aussi à vélo électrique (Passéjad’Elec)",
+        "openrunner": "https://www.openrunner.com/route-details/25654454",
         "page": "https://www.cyclosport-ariegeoise.com/ariegeoise-cyclosportive/parcours-passejade/"
       },
       {
@@ -39,6 +43,7 @@
         "km": 57,
         "dp": 700,
         "note": "randonnée non chronométrée au féminin",
+        "openrunner": "https://www.openrunner.com/route-details/25654454",
         "page": "https://www.cyclosport-ariegeoise.com/ariegeoise-cyclosportive/elles-font-lariegeoise-com/"
       }
     ],

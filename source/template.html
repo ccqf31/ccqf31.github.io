@@ -1626,8 +1626,8 @@ html.locked{overflow:hidden}
       [[22,12],[-12,12],[4,14],[38,12],[-28,12]].forEach(function(c){
         [droite,!droite].forEach(function(d){
           var x=d?Math.min(p[0]+c[1],W-4-lw):Math.max(p[0]-c[1],4+lw),y=p[1]+c[0];
-          var b=d?[x,y-11,x+lw,y+3]:[x-lw,y-11,x,y+3];
-          var gene=occupe.reduce(function(t,o){return t+chevauche(b,o);},y-11<2||y+3>H-2?1e6:0);
+          var b=d?[x,y-13,x+lw,y+4]:[x-lw,y-13,x,y+4];   /* hauteur du texte, avec une petite marge */
+          var gene=occupe.reduce(function(t,o){return t+chevauche(b,o);},y-13<0||y+4>H?1e6:0);
           if(!best||gene<best.gene)best={x:x,y:y,a:d?"start":"end",b:b,gene:gene};
         });
       });
@@ -1648,10 +1648,10 @@ html.locked{overflow:hidden}
       if(pastilles.some(function(o){return Math.hypot(o[0]-p[0],o[1]-p[1])<14;}))return;   /* caché par une pastille */
       var autres=points.filter(function(o,m){return m!==n;}).map(function(o){return [o[0]-5,o[1]-5,o[0]+5,o[1]+5];});
       var side=[[p[0]+8,"start",p[0]+8,p[0]+8+w],[p[0]-8,"end",p[0]-8-w,p[0]-8]].filter(function(c){
-        var b=[c[2],p[1]-9,c[3],p[1]+5];
+        var b=[c[2],p[1]-10,c[3],p[1]+6];
         return b[0]>=2&&b[2]<=W-2&&!boxes.concat(autres).some(function(o){return b[0]<o[2]&&o[0]<b[2]&&b[1]<o[3]&&o[1]<b[3];});
       })[0];
-      if(side)boxes.push([side[2],p[1]-9,side[3],p[1]+5]);
+      if(side)boxes.push([side[2],p[1]-10,side[3],p[1]+6]);
       s+='<g class="m-vil"><circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="3.5"/>'+
         (side?'<text x="'+side[0].toFixed(1)+'" y="'+(p[1]+4).toFixed(1)+'" text-anchor="'+side[1]+'">'+esc(v.nom)+'</text>':'')+'</g>';
     });
@@ -2161,9 +2161,9 @@ html.locked{overflow:hidden}
       var t=CS_TRACES[b.dataset.trace];if(!t)return;
       var el=decodeValues(t.pe,1);
       var P={elev:el,pts:decodeValues(t.ps,2).map(function(q){return [q[0]/1e5,q[1]/1e5];}),km:t.len/1000,step:t.st/1000,
-        min:t.min,max:t.max,peakI:el.indexOf(Math.max.apply(null,el)),up:t.dp||t.up,vi:villagesOf(t.vi)};
-      showSheet(P,{when:cap(t.quand),title:t.titre,sens:"",g:null,gpx:b.dataset.trace,depart:t.depart,arrivee:t.arrivee,
-        legende:"Point jaune : départ à "+t.depart+(t.arrivee?", point noir : arrivée à "+t.arrivee:"")+". Les flèches donnent le sens du parcours, les pastilles les kilomètres, les petits points les principaux villages français traversés. Tracé d’après la trace GPX de l’organisateur."},b);
+        min:t.min,max:t.max,peakI:el.indexOf(Math.max.apply(null,el)),up:t.dp||t.up,vi:villagesOf(t.vi),or:t.openrunner};
+      showSheet(P,{when:cap(t.quand),title:t.titre,sens:"",g:null,gpx:t.gpx,depart:t.depart,arrivee:t.arrivee,
+        legende:"Point jaune : départ "+(t.arrivee?"à "+t.depart+", point noir : arrivée à "+t.arrivee:"et arrivée à "+t.depart)+". Les flèches donnent le sens du parcours, les pastilles les kilomètres, les petits points les principaux villages français traversés. Tracé d’après "+(t.gpx?"la trace GPX":"le parcours OpenRunner")+" de l’organisateur."},b);
     });
   });
 

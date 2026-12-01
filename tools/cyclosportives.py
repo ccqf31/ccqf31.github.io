@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Calcule l'aperçu des parcours des cyclosportives à partir de leurs traces GPX officielles.
+"""Calcule l'aperçu des parcours des cyclosportives à partir de leurs traces officielles.
 
-Lit source/cyclosportives.json : chaque parcours qui a un lien « gpx » est téléchargé et réduit à un
-aperçu (profil d'altitude, tracé simplifié, principaux villages), au même format que les aperçus des
-parcours du club. Le résultat est écrit dans source/cyclosportives-traces.json, que source/build.py
-intègre à la page.
+Lit source/cyclosportives.json : chaque parcours qui a un lien « gpx » (trace GPX de l'organisateur) ou
+« openrunner » (page route-details d'un parcours OpenRunner public) est téléchargé et réduit à un aperçu
+(profil d'altitude, tracé simplifié, principaux villages), au même format que les aperçus des parcours
+du club. Le résultat est écrit dans source/cyclosportives-traces.json, que source/build.py intègre à la page.
 
-Usage (depuis la racine du dépôt), après avoir ajouté ou changé un lien GPX :
+Usage (depuis la racine du dépôt), après avoir ajouté ou changé un lien GPX ou OpenRunner :
     python3 tools/cyclosportives.py
     python3 source/build.py
 """
@@ -69,22 +69,37 @@ def apercu_gpx(points, nom):
     }
 
 
+def apercu_openrunner(lien, nom):
+    """Aperçu d'un parcours OpenRunner public, lu comme les parcours du club."""
+    trace = M.lire_openrunner(lien)
+    if not trace:
+        raise ValueError("lien OpenRunner sans numéro de parcours (attendu : …/route-details/12345678)")
+    pv = M.apercu(trace)
+    pv.pop("v", None)
+    pv["vi"] = M.villages([(la / 1e5, lo / 1e5) for la, lo in M.decoder(pv["ps"], 2)], nom)
+    return pv
+
+
 def main():
     epreuves = json.loads(EPREUVES.read_text(encoding="utf-8"))
     anciennes = json.loads(TRACES.read_text(encoding="utf-8")) if TRACES.exists() else {}
     traces = {}
     for epreuve in epreuves:
         for p in epreuve["parcours"]:
-            if not p.get("gpx"):
+            lien = p.get("gpx") or p.get("openrunner")
+            if not lien:
                 continue
             try:
-                trace = apercu_gpx(lire_gpx(M.telecharger(p["gpx"]).decode("utf-8", "replace")), p.get("lieux") or p["nom"])
+                if p.get("gpx"):
+                    trace = apercu_gpx(lire_gpx(M.telecharger(lien).decode("utf-8", "replace")), p.get("lieux") or p["nom"])
+                else:
+                    trace = apercu_openrunner(lien, p.get("lieux") or p["nom"])
             except Exception as err:   # trace indisponible : on garde l'aperçu précédent s'il existe
                 print(f"Attention : {epreuve['nom']} · {p['nom']} : {err}")
-                if p["gpx"] in anciennes:
-                    traces[p["gpx"]] = anciennes[p["gpx"]]
+                if lien in anciennes:
+                    traces[lien] = anciennes[lien]
                 continue
-            traces[p["gpx"]] = trace
+            traces[lien] = trace
             print(f"{epreuve['nom']} · {p['nom']} : {trace['len'] / 1000:.1f} km, {trace['up']} m D+ calculés "
                   f"(annoncés : {p['km']} km, {p['dp']} m D+), {len(trace['vi'])} villages")
     TRACES.write_text(json.dumps(traces, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
