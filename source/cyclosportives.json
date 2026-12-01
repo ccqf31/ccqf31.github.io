@@ -63,21 +63,62 @@
         "dp": 3380,
         "note": "départ 9 h, arrivée au sommet de Superbagnères",
         "arrivee": "Superbagnères",
-        "gpx": "https://lalapebie.fr/docs/eth-gran-camin-2027.gpx"
+        "gpx": "https://lalapebie.fr/docs/eth-gran-camin-2027.gpx",
+        "cols": [
+          {
+            "nom": "Col des Ares",
+            "km": 29,
+            "alt": 797
+          },
+          {
+            "nom": "Col de Menté",
+            "km": 58,
+            "alt": 1349
+          },
+          {
+            "nom": "Col du Portillon",
+            "km": 95,
+            "alt": 1292
+          }
+        ]
       },
       {
         "nom": "Eth Camino",
         "km": 105,
         "dp": 2227,
         "note": "départ 9 h, arrivée à Bagnères-de-Luchon",
-        "gpx": "https://lalapebie.fr/docs/eth-camino-2027.gpx"
+        "gpx": "https://lalapebie.fr/docs/eth-camino-2027.gpx",
+        "cols": [
+          {
+            "nom": "Col des Ares",
+            "km": 29,
+            "alt": 797
+          },
+          {
+            "nom": "Col de Menté",
+            "km": 58,
+            "alt": 1349
+          },
+          {
+            "nom": "Col du Portillon",
+            "km": 95,
+            "alt": 1292
+          }
+        ]
       },
       {
         "nom": "Eth Pitchoun",
         "km": 58,
         "dp": 886,
         "note": "randonnée non chronométrée, départ 10 h 30",
-        "gpx": "https://lalapebie.fr/docs/eth-pitchoun-2027.gpx"
+        "gpx": "https://lalapebie.fr/docs/eth-pitchoun-2027.gpx",
+        "cols": [
+          {
+            "nom": "Col du Portillon",
+            "km": 47.8,
+            "alt": 1292
+          }
+        ]
       }
     ],
     "site": "https://lalapebie.fr",

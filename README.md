@@ -86,6 +86,11 @@ Chaque parcours peut avoir un bouton « Aperçu du parcours » :
 
   Le premier script télécharge les traces, écrit `source/cyclosportives-traces.json` et affiche pour chaque parcours
   les kilomètres et le dénivelé calculés à côté des chiffres annoncés, pour vérifier que le lien est le bon.
+- `cols` (traces GPX seulement) : les cols annoncés par l'organisateur, par exemple
+  `[{"nom": "Col de Menté", "km": 58, "alt": 1349}]`. Chaque col est placé au point le plus haut de la trace
+  à moins de 2 km du kilomètre annoncé ; `alt` (altitude officielle) est facultatif. Pour un parcours OpenRunner,
+  les cols viennent d'OpenRunner, rien à écrire. Les aperçus les montrent dans la liste « Cols : », par un
+  triangle sur la carte et sur le profil, avec leur nom quand il a la place.
 - `page` : la page officielle du parcours chez l'organisateur. Elle sert quand le parcours n'a ni trace GPX
   ni lien OpenRunner : le bouton ouvre alors cette page dans un nouvel onglet. Les cartes OpenRunner
   « intégrées » des organisateurs (`embed.html?code=…`) ne s'affichent pas dans une autre page que la leur

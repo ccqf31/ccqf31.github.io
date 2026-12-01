@@ -317,6 +317,7 @@ a.store{text-decoration:none}
 .sheet-stats{font-family:var(--mono);font-size:.9rem;font-variant-numeric:tabular-nums}
 .sheet-villages{font-size:.92rem;color:var(--muted)}
 .sheet-villages b{font-weight:600;color:var(--ink)}
+.sheet-villages + .sheet-villages{margin-top:.15rem}
 .sheet-close{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
 .sheet-close svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .sheet-map{height:min(52vh,400px);min-height:240px;background:var(--paper);border:1px solid var(--line);border-radius:8px}
@@ -328,10 +329,14 @@ a.store{text-decoration:none}
 .m-start{fill:var(--jaune);stroke:var(--ink);stroke-width:2}
 .m-label{fill:var(--ink);font-family:var(--body);font-weight:600;font-size:12px}
 .m-vil circle{fill:var(--ink);stroke:var(--surface);stroke-width:1.5}
-.m-vil text{fill:var(--ink);font-family:var(--body);font-weight:600;font-size:11.5px;paint-order:stroke;stroke:var(--paper);stroke-width:3.5px;stroke-linejoin:round}
+.m-col path{fill:var(--ink);stroke:var(--surface);stroke-width:1.5;stroke-linejoin:round}
+.m-vil text,.m-col text{fill:var(--ink);font-family:var(--body);font-weight:600;font-size:11.5px;paint-order:stroke;stroke:var(--paper);stroke-width:3.5px;stroke-linejoin:round}
 .sheet-legend{font-size:.85rem;color:var(--muted)}
 /* Profil d'altitude sous la carte de l'aperçu */
 .sheet-prof{height:120px;flex:none}
+.sheet-prof.avec-cols{height:150px}
+.sp-col{fill:var(--ink)}
+.sp-col-nom{fill:var(--ink);font-family:var(--body);font-weight:600;font-size:10px;paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round}
 .sheet-prof svg{display:block;width:100%;height:100%}
 .sp-grid{stroke:var(--line);stroke-width:1}
 .sp-axis{fill:var(--muted);font-family:var(--mono);font-size:10px}
@@ -1216,6 +1221,7 @@ html.locked{overflow:hidden}
       <h3 class="sheet-title" id="sheet-title">Aperçu du tracé</h3>
       <p class="sheet-stats" id="sheet-stats"></p>
       <p class="sheet-villages" id="sheet-villages" hidden></p>
+      <p class="sheet-villages" id="sheet-cols" hidden></p>
     </div>
     <button class="sheet-close" type="button" id="sheet-close" aria-label="Fermer l’aperçu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
@@ -1251,6 +1257,8 @@ html.locked{overflow:hidden}
   function dayStart(d){return new Date(d.getFullYear(),d.getMonth(),d.getDate());}
   function parse(s){var p=s.split(/[-T:]/);return new Date(+p[0],p[1]-1,+p[2],+(p[3]||0),+(p[4]||0));}
   function nf(n){return n.toLocaleString("fr-FR");}
+  /* Altitude dans un texte : « 1 570 m » avec des espaces insécables bien visibles */
+  function altitude(n){return nf(n).replace(/\s/g,"\u00a0")+"\u00a0m";}
   function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
 
   /* Données intégrées à la page : dernier état connu du calendrier FRF Cyclo.
@@ -1600,6 +1608,12 @@ html.locked{overflow:hidden}
     var f=P.km/(c[c.length-1]||1);
     return (P.cum=c.map(function(x){return x*f;}));
   }
+  /* Largeur réelle d'un nom, mesurée avec la police de la page */
+  var mesureNom=document.createElement("canvas").getContext("2d");
+  function largeur(texte,taille){
+    mesureNom.font="600 "+taille+"px "+(getComputedStyle(document.documentElement).getPropertyValue("--body")||"sans-serif");
+    return mesureNom.measureText(texte).width+2;
+  }
   function renderSheetMap(){
     if(!sheetP)return;
     var W=sheetMap.clientWidth,H=sheetMap.clientHeight;
@@ -1610,7 +1624,11 @@ html.locked{overflow:hidden}
        une pastille qui tomberait dessus n'est pas dessinée */
     var fin=q[q.length-1],a=P.pts[0],z=P.pts[P.pts.length-1],arrivee="";
     var finale=Math.hypot((z[0]-a[0])*111,(z[1]-a[1])*111*Math.cos(a[0]*Math.PI/180))>1;
-    var placed=finale?[st,fin]:[st],pastilles=[];
+    /* Cols (aperçus des cyclosportives) : un triangle et le nom, prioritaires sur les pastilles et les villages ;
+       un col passé deux fois (Col del Barri) n'est dessiné qu'une fois */
+    var cols=[],vus={};
+    (P.cols||[]).forEach(function(c){if(!vus[c.nom]){vus[c.nom]=1;cols.push({nom:c.nom,alt:c.alt,p:f(c.pt)});}});
+    var placed=(finale?[st,fin]:[st]).concat(cols.map(function(c){return c.p;})),pastilles=[];
     for(var k=10;k<P.km-3;k+=10){
       var i=0;
       while(i<ck.length-1&&ck[i]<k)i++;
@@ -1629,9 +1647,6 @@ html.locked{overflow:hidden}
       var o=q[i-1]||p,n=Math.max(1,Math.ceil(Math.hypot(p[0]-o[0],p[1]-o[1])/4));
       for(var j=1;j<=n;j++)trace.push([o[0]+(p[0]-o[0])*j/n,o[1]+(p[1]-o[1])*j/n]);
     });
-    /* Largeur réelle d'un nom, mesurée avec la police de la page */
-    var mesure=document.createElement("canvas").getContext("2d"),police=getComputedStyle(document.documentElement).getPropertyValue("--body")||"sans-serif";
-    function largeur(texte,taille){mesure.font="600 "+taille+"px "+police;return mesure.measureText(texte).width+2;}
     /* Un nom qui recouvrirait un autre nom, une pastille ou un point compte bien plus qu'un nom posé sur la ligne ;
        si le nom complet ne trouve pas de place libre, on essaie le nom court (« Départ », « Arrivée ») */
     function placerNom(p,noms,droite,occupe){
@@ -1653,12 +1668,35 @@ html.locked{overflow:hidden}
     var left=st[0]<W/2,boite=function(o,r){return [o[0]-r,o[1]-r,o[0]+r,o[1]+r];};
     var points=P.vi.map(function(v){return f(v.pt);});
     var fixes=pastilles.map(function(o){return boite(o,12);}).concat([boite(st,9)],finale?[boite(fin,8)]:[]);
-    var occupe=fixes.concat(points.map(function(o){return boite(o,5);}));
+    cols.forEach(function(c){c.box=boite(c.p,7);});
+    var occupe=fixes.concat(points.map(function(o){return boite(o,5);}),cols.map(function(c){return c.box;}));
     var depart=placerNom(st,["Départ · "+(sheetInfo.depart||"mairie"),"Départ"],left,occupe);
     if(finale)arrivee=placerNom(fin,sheetInfo.arrivee?["Arrivée · "+sheetInfo.arrivee,"Arrivée"]:["Arrivée"],fin[0]>=st[0],occupe);
     /* Villages : un point et le nom, à droite du point ou sinon à gauche ; un nom qui chevaucherait
        le départ, l'arrivée, une pastille ou un autre nom n'est pas écrit (la liste au-dessus de la carte les donne tous) */
-    var boxes=fixes.concat(occupe.slice(fixes.length+points.length));
+    var boxes=fixes.concat(occupe.slice(fixes.length+points.length)),colsSvg="";
+    function cote(p,w,autres){
+      return [[p[0]+9,"start",p[0]+9,p[0]+9+w],[p[0]-9,"end",p[0]-9-w,p[0]-9]].filter(function(c){
+        var b=[c[2],p[1]-10,c[3],p[1]+6];
+        return b[0]>=2&&b[2]<=W-2&&!boxes.concat(autres).some(function(o){return b[0]<o[2]&&o[0]<b[2]&&b[1]<o[3]&&o[1]<b[3];});
+      })[0];
+    }
+    /* Nom d'un col : à droite, à gauche, au-dessus ou au-dessous du triangle (centré ou décalé), à la première place libre */
+    cols.slice().sort(function(a,b){return b.alt-a.alt;}).forEach(function(col){   /* les plus hauts d'abord */
+      var c=col,p=c.p,w=largeur(c.nom,11.5),autres=points.map(function(o){return boite(o,5);});
+      var place=[[p[0]+9,p[1]+4,"start"],[p[0]-9,p[1]+4,"end"],[p[0],p[1]-11,"middle"],[p[0],p[1]+19,"middle"],
+                 [p[0]-6,p[1]-11,"start"],[p[0]+6,p[1]-11,"end"],[p[0]-6,p[1]+19,"start"],[p[0]+6,p[1]+19,"end"]].map(function(c){
+        var x0=c[2]==="start"?c[0]:c[2]==="end"?c[0]-w:c[0]-w/2;
+        return {x:c[0],y:c[1],a:c[2],b:[x0,c[1]-14,x0+w,c[1]+2]};
+      }).filter(function(c){
+        var b=c.b;
+        return b[0]>=2&&b[2]<=W-2&&b[1]>=2&&b[3]<=H-2&&!boxes.concat(autres).some(function(o){
+          return o!==col.box&&b[0]<o[2]&&o[0]<b[2]&&b[1]<o[3]&&o[1]<b[3];});
+      })[0];
+      if(place)boxes.push(place.b);
+      colsSvg+='<g class="m-col"><path d="M'+p[0].toFixed(1)+' '+(p[1]-6).toFixed(1)+'l5.5 9.5h-11z"/>'+
+        (place?'<text x="'+place.x.toFixed(1)+'" y="'+place.y.toFixed(1)+'" text-anchor="'+place.a+'">'+esc(c.nom)+'</text>':'')+'</g>';
+    });
     P.vi.forEach(function(v,n){
       var p=points[n],w=largeur(v.nom,11.5);
       if(pastilles.some(function(o){return Math.hypot(o[0]-p[0],o[1]-p[1])<14;}))return;   /* caché par une pastille */
@@ -1671,6 +1709,7 @@ html.locked{overflow:hidden}
       s+='<g class="m-vil"><circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="3.5"/>'+
         (side?'<text x="'+side[0].toFixed(1)+'" y="'+(p[1]+4).toFixed(1)+'" text-anchor="'+side[1]+'">'+esc(v.nom)+'</text>':'')+'</g>';
     });
+    s+=colsSvg;
     if(finale)s+='<circle class="m-end" cx="'+fin[0].toFixed(1)+'" cy="'+fin[1].toFixed(1)+'" r="7"/>'+arrivee;
     s+='<circle class="m-start" cx="'+st[0].toFixed(1)+'" cy="'+st[1].toFixed(1)+'" r="8"/>'+depart;
     sheetMap.innerHTML=s+'</svg>';
@@ -1678,9 +1717,13 @@ html.locked{overflow:hidden}
   }
   /* Profil d'altitude du parcours affiché, sous la carte : altitudes du point bas et du point haut, kilomètres */
   function renderSheetProfile(){
-    var box=document.getElementById("sheet-prof"),P=sheetP,W=box.clientWidth,H=box.clientHeight;
-    if(!P||!W||!H)return;
-    var m={l:46,r:10,t:16,b:20},w=W-m.l-m.r,h=H-m.t-m.b;
+    var box=document.getElementById("sheet-prof"),P=sheetP;
+    if(!P)return;
+    var cols=P.cols||[];
+    box.classList.toggle("avec-cols",!!cols.length);   /* un peu plus haut, pour la place des noms */
+    var W=box.clientWidth,H=box.clientHeight;
+    if(!W||!H)return;
+    var m={l:46,r:10,t:cols.length?32:16,b:20},w=W-m.l-m.r,h=H-m.t-m.b;
     var lo=Math.floor(P.min/100)*100,hi=Math.max(lo+200,Math.ceil(P.max/100)*100);
     function X(km){return m.l+w*Math.min(km,P.km)/P.km;}
     function Y(a){return m.t+h*(1-(a-lo)/(hi-lo));}
@@ -1694,9 +1737,43 @@ html.locked{overflow:hidden}
     var pas=P.km>80?20:10;
     for(var k=0;k<P.km&&X(k)<W-m.r-60;k+=pas)s+='<text class="sp-axis" x="'+X(k).toFixed(1)+'" y="'+(H-5)+'" text-anchor="'+(k?"middle":"start")+'">'+k+'</text>';
     s+='<text class="sp-axis" x="'+(W-m.r)+'" y="'+(H-5)+'" text-anchor="end">'+kmText(P)+' km</text>';
+    /* Point haut ; s'il est au sommet d'un col, c'est le nom du col qui porte l'altitude */
+    function altA(km){var i=Math.min(P.elev.length-1,km/P.step),j=Math.floor(i),k=Math.min(P.elev.length-1,j+1);return P.elev[j]+(i-j)*(P.elev[k]-P.elev[j]);}
+    var sommet=cols.filter(function(c){return Math.abs(c.km-P.peakI*P.step)<1.5;})[0],pris=[];
     var px=X(P.peakI*P.step),py=Y(P.max),cote=px>W-90?"end":px<m.l+60?"start":"middle";
-    s+='<circle class="sp-peak" cx="'+px.toFixed(1)+'" cy="'+py.toFixed(1)+'" r="3"/>'+
-       '<text class="sp-axis" x="'+px.toFixed(1)+'" y="'+(py-6).toFixed(1)+'" text-anchor="'+cote+'">'+nf(P.max)+' m</text>';
+    if(!sommet){
+      var pw=largeur(nf(P.max)+" m",10),p0=cote==="end"?px-pw:cote==="start"?px:px-pw/2;
+      pris.push([p0-2,py-16,p0+pw+2,py-3]);
+      s+='<circle class="sp-peak" cx="'+px.toFixed(1)+'" cy="'+py.toFixed(1)+'" r="3"/>'+
+         '<text class="sp-axis" x="'+px.toFixed(1)+'" y="'+(py-6).toFixed(1)+'" text-anchor="'+cote+'">'+nf(P.max)+' m</text>';
+    }
+    /* Cols : un triangle sur la courbe ; le nom court au-dessus, du plus haut au plus bas, s'il a la place */
+    cols.forEach(function(c){
+      var x=X(c.km),y=Y(altA(c.km));
+      s+='<path class="sp-col" d="M'+x.toFixed(1)+' '+(y-9).toFixed(1)+'l4 7h-8z"/>';
+    });
+    cols.slice().sort(function(a,b){return b.alt-a.alt;}).forEach(function(c){
+      var nom=c.nom.replace(/^Col (de la |de l[’']|des |del |de |d[’']|du )/,"")+(c===sommet?" "+altitude(c.alt):"");
+      var lw=largeur(nom,10),xc=X(c.km),yc=Y(altA(c.km));
+      /* juste au-dessus du triangle ou une rangée plus haut ; centré s'il est seul, sinon du côté opposé
+         au col voisin le plus proche */
+      var ecarts=cols.filter(function(o){return o!==c;}).map(function(o){return X(o.km)-xc;});
+      var g=Math.min.apply(null,ecarts.filter(function(e){return e<=0;}).map(function(e){return -e;}).concat([1e9]));
+      var d=Math.min.apply(null,ecarts.filter(function(e){return e>0;}).concat([1e9]));
+      var ordre=Math.min(g,d)>lw/2?[xc-lw/2,xc-4,xc-lw+4]:g<d?[xc-4,xc-lw/2,xc-lw+4]:[xc-lw+4,xc-lw/2,xc-4];
+      var b=null;
+      [12,26].some(function(dy){
+        return ordre.some(function(x){
+          x=Math.min(Math.max(x,m.l),W-m.r-lw);
+          var c=[x-2,yc-dy-8,x+lw+2,yc-dy+2];
+          if(c[1]<0||pris.some(function(o){return c[0]<o[2]&&o[0]<c[2]&&c[1]<o[3]&&o[1]<c[3];}))return false;
+          b=c;return true;
+        });
+      });
+      if(!b)return;
+      pris.push(b);
+      s+='<text class="sp-col-nom" x="'+(b[0]+2).toFixed(1)+'" y="'+(b[3]-2).toFixed(1)+'">'+esc(nom)+'</text>';
+    });
     box.innerHTML=s+'</svg>';
     box.setAttribute("aria-label","Profil d’altitude : de "+nf(P.min)+" à "+nf(P.max)+" m, "+nf(P.up)+" m de dénivelé positif sur "+kmText(P)+" km.");
   }
@@ -1709,6 +1786,12 @@ html.locked{overflow:hidden}
     var vil=document.getElementById("sheet-villages");
     vil.hidden=!P.vi.length;
     vil.innerHTML=P.vi.length?"Par "+P.vi.map(function(v){return "<b>"+esc(v.nom)+"</b>";}).join(" · "):"";
+    var cl=document.getElementById("sheet-cols"),passages={};
+    (P.cols||[]).forEach(function(c){(passages[c.nom]=passages[c.nom]||{c:c,n:0}).n++;});
+    cl.hidden=!(P.cols||[]).length;
+    cl.innerHTML=Object.keys(passages).map(function(k){var p=passages[k];
+      return "<b>"+esc(k)+"</b>\u00a0"+altitude(p.c.alt)+(p.n>1?" ("+p.n+"\u00a0passages)":"");}).join(" · ");
+    if(!cl.hidden)cl.innerHTML="Cols : "+cl.innerHTML;
     sheetMap.setAttribute("aria-label","Tracé GPS du "+info.title+(info.sens?", "+info.sens:"")+" : parcours de "+kmText(P)+" km au départ "+(info.depart?"de "+info.depart:"de la mairie de Quint-Fonsegrives")+".");
     document.getElementById("sheet-legend").textContent=info.legende||LEGENDE_CLUB;
     var gpx=document.getElementById("sheet-gpx");
@@ -2177,9 +2260,10 @@ html.locked{overflow:hidden}
       var t=CS_TRACES[b.dataset.trace];if(!t)return;
       var el=decodeValues(t.pe,1);
       var P={elev:el,pts:decodeValues(t.ps,2).map(function(q){return [q[0]/1e5,q[1]/1e5];}),km:t.len/1000,step:t.st/1000,
-        min:t.min,max:t.max,peakI:el.indexOf(Math.max.apply(null,el)),up:t.dp||t.up,vi:villagesOf(t.vi),or:t.openrunner};
+        min:t.min,max:t.max,peakI:el.indexOf(Math.max.apply(null,el)),up:t.dp||t.up,vi:villagesOf(t.vi),or:t.openrunner,
+        cols:(t.cols||[]).map(function(c){return {nom:c[0],alt:c[1],km:c[2],pt:[c[3]/1e5,c[4]/1e5]};})};
       showSheet(P,{when:cap(t.quand),title:t.titre,sens:"",g:null,gpx:t.gpx,depart:t.depart,arrivee:t.arrivee,
-        legende:"Point jaune : départ "+(t.arrivee?"à "+t.depart+", point noir : arrivée à "+t.arrivee:"et arrivée à "+t.depart)+". Les flèches donnent le sens du parcours, les pastilles les kilomètres, les petits points les principaux villages français traversés. Tracé d’après "+(t.gpx?"la trace GPX":"le parcours OpenRunner")+" de l’organisateur."},b);
+        legende:"Point jaune : départ "+(t.arrivee?"à "+t.depart+", point noir : arrivée à "+t.arrivee:"et arrivée à "+t.depart)+". Les flèches donnent le sens du parcours, les pastilles les kilomètres, les petits points les principaux villages français traversés"+((t.cols||[]).length?", les triangles les cols":"")+". Tracé d’après "+(t.gpx?"la trace GPX":"le parcours OpenRunner")+" de l’organisateur."},b);
     });
   });
 

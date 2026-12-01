@@ -6,6 +6,10 @@ Lit source/cyclosportives.json : chaque parcours qui a un lien « gpx » (trace 
 (profil d'altitude, tracé simplifié, principaux villages), au même format que les aperçus des parcours
 du club. Le résultat est écrit dans source/cyclosportives-traces.json, que source/build.py intègre à la page.
 
+Cols : ceux qu'OpenRunner donne pour le parcours ; pour une trace GPX, ceux que la fiche du parcours liste
+dans « cols » (nom, km annoncé par l'organisateur, altitude officielle facultative), placés au point le plus
+haut de la trace à moins de 2 km du kilomètre annoncé.
+
 Usage (depuis la racine du dépôt), après avoir ajouté ou changé un lien GPX ou OpenRunner :
     python3 tools/cyclosportives.py
     python3 source/build.py
@@ -45,11 +49,22 @@ def distance(a, b):
     return 2 * 6371000 * math.asin(math.sqrt(h))
 
 
-def apercu_gpx(points, nom):
-    """Aperçu d'une trace : longueur, montée, profil tous les PAS mètres, tracé simplifié, villages."""
+def cumuler(points):
+    """Distance depuis le départ, en mètres, de chaque point."""
     cumul = [0.0]
     for a, b in zip(points, points[1:]):
         cumul.append(cumul[-1] + distance(a, b))
+    return cumul
+
+
+def col(nom, altitude, km, point):
+    """Un col de l'aperçu : [nom, altitude, km depuis le départ, latitude ×1e5, longitude ×1e5]."""
+    return [nom, round(altitude), round(km, 1), round(point[0] * 1e5), round(point[1] * 1e5)]
+
+
+def apercu_gpx(points, nom, cols=()):
+    """Aperçu d'une trace : longueur, montée, profil tous les PAS mètres, tracé simplifié, villages, cols."""
+    cumul = cumuler(points)
     longueur = cumul[-1]
     alt, i = [], 0
     for k in range(int(longueur // PAS) + 1):
@@ -66,17 +81,39 @@ def apercu_gpx(points, nom):
         "pe": M.encoder([(v,) for v in reduit]),
         "ps": M.encoder([(round(la * 1e5), round(lo * 1e5)) for la, lo in pts]),
         "vi": M.villages(pts, nom),
+        "cols": [col_gpx(points, cumul, c) for c in cols],
     }
 
 
+def col_gpx(points, cumul, c):
+    """Col annoncé par l'organisateur (nom, km) : le point le plus haut de la trace à moins de 2 km."""
+    proches = [i for i, d in enumerate(cumul) if abs(d / 1000 - c["km"]) <= 2]
+    if not proches:
+        raise ValueError(f"{c['nom']} : km {c['km']} hors de la trace")
+    i = max(proches, key=lambda i: points[i][2])
+    return col(c["nom"], c.get("alt") or points[i][2], cumul[i] / 1000, points[i])
+
+
 def apercu_openrunner(lien, nom):
-    """Aperçu d'un parcours OpenRunner public, lu comme les parcours du club."""
+    """Aperçu d'un parcours OpenRunner public, lu comme les parcours du club, avec ses cols."""
     trace = M.lire_openrunner(lien)
     if not trace:
         raise ValueError("lien OpenRunner sans numéro de parcours (attendu : …/route-details/12345678)")
     pv = M.apercu(trace)
     pv.pop("v", None)
     pv["vi"] = M.villages([(la / 1e5, lo / 1e5) for la, lo in M.decoder(pv["ps"], 2)], nom)
+    # Position de chaque col sur le tracé complet, d'après sa distance depuis le départ
+    points = [(la / 1e5, lo / 1e5) for la, lo in M.decoder(trace["shape"], 2)]
+    cumul = cumuler(points)
+    echelle = cumul[-1] / trace["len"]
+    pv["cols"] = []
+    for p in sorted(trace["passes"], key=lambda p: p["location_in_meter"]):
+        d, i = p["location_in_meter"] * echelle, 0
+        while i < len(cumul) - 2 and cumul[i + 1] < d:
+            i += 1
+        t = min(1, max(0, (d - cumul[i]) / ((cumul[i + 1] - cumul[i]) or 1)))
+        pt = (points[i][0] + t * (points[i + 1][0] - points[i][0]), points[i][1] + t * (points[i + 1][1] - points[i][1]))
+        pv["cols"].append(col(p["name"], p["altitude_in_meter"], p["location_in_meter"] / 1000, pt))
     return pv
 
 
@@ -91,7 +128,8 @@ def main():
                 continue
             try:
                 if p.get("gpx"):
-                    trace = apercu_gpx(lire_gpx(M.telecharger(lien).decode("utf-8", "replace")), p.get("lieux") or p["nom"])
+                    trace = apercu_gpx(lire_gpx(M.telecharger(lien).decode("utf-8", "replace")), p.get("lieux") or p["nom"],
+                                       p.get("cols", ()))
                 else:
                     trace = apercu_openrunner(lien, p.get("lieux") or p["nom"])
             except Exception as err:   # trace indisponible : on garde l'aperçu précédent s'il existe
@@ -101,7 +139,8 @@ def main():
                 continue
             traces[lien] = trace
             print(f"{epreuve['nom']} · {p['nom']} : {trace['len'] / 1000:.1f} km, {trace['up']} m D+ calculés "
-                  f"(annoncés : {p['km']} km, {p['dp']} m D+), {len(trace['vi'])} villages")
+                  f"(annoncés : {p['km']} km, {p['dp']} m D+), {len(trace['vi'])} villages, cols : "
+                  + (", ".join(f"{c[0]} {c[1]} m km {c[2]}" for c in trace["cols"]) or "aucun"))
     TRACES.write_text(json.dumps(traces, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
 
