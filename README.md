@@ -89,12 +89,12 @@ Chaque parcours peut avoir un bouton « Aperçu du parcours » :
 - `cols` (traces GPX seulement) : les cols annoncés par l'organisateur, par exemple
   `[{"nom": "Col de Menté", "km": 58, "alt": 1349}]`. Chaque col est placé au point le plus haut de la trace
   à moins de 2 km du kilomètre annoncé ; `alt` (altitude officielle) est facultatif. Pour un parcours OpenRunner,
-  les cols viennent d'OpenRunner, rien à écrire. Les aperçus les montrent dans la liste « Cols : », par un
+  les cols viennent d'OpenRunner, rien à écrire. Les aperçus les montrent dans la liste « Cols » (un par ligne), par un
   triangle sur la carte et sur le profil, avec leur nom quand il a la place.
 - `ravitos` (traces GPX seulement) : les ravitaillements du road book, par exemple
   `[{"nom": "Col de Menté", "km": 58}]` ; un ravitaillement qui porte le nom d'un col est placé à son sommet.
   Pour un parcours OpenRunner, ce sont les points « ravitaillement » posés par l'auteur du parcours.
-  Les aperçus les montrent par une banane (liste « Ravitaillements : », carte et profil) ; une pinte marque l'arrivée.
+  Les aperçus les montrent par une banane (liste « Ravitaillements », un par ligne, carte et profil) ; une pinte marque l'arrivée.
 - `page` : la page officielle du parcours chez l'organisateur. Elle sert quand le parcours n'a ni trace GPX
   ni lien OpenRunner : le bouton ouvre alors cette page dans un nouvel onglet. Les cartes OpenRunner
   « intégrées » des organisateurs (`embed.html?code=…`) ne s'affichent pas dans une autre page que la leur

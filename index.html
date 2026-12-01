@@ -328,7 +328,14 @@ a.store{text-decoration:none}
 .sheet-stats{font-family:var(--mono);font-size:.9rem;font-variant-numeric:tabular-nums}
 .sheet-villages{font-size:.92rem;color:var(--muted)}
 .sheet-villages b{font-weight:600;color:var(--ink)}
-.sheet-villages + .sheet-villages{margin-top:.15rem}
+/* Cols et ravitaillements de l'aperçu : un par ligne, les valeurs alignées en colonne */
+.sheet-liste{margin-top:.55rem;font-size:.92rem;color:var(--muted)}
+.sheet-liste p{margin:0 0 .15rem}
+.sheet-liste ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:auto auto 1fr;column-gap:.5rem;row-gap:.12rem;align-items:center}
+.sheet-liste li{display:contents}
+.sheet-liste b{font-weight:600;color:var(--ink)}
+.sheet-liste span{font-variant-numeric:tabular-nums;white-space:nowrap}
+.sl-ico{width:1.1em;height:1.1em;color:var(--ink)}
 .sheet-close{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
 .sheet-close svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .sheet-map{height:min(52vh,400px);min-height:240px;background:var(--paper);border:1px solid var(--line);border-radius:8px}
@@ -1242,6 +1249,7 @@ img{max-width:100%}
     <path d="M-7.5-5.4-8.1-8.4-5.5-8.8-5.1-5.3Z" fill="#6b4f00"/>
     <circle cx="7.7" cy="3.2" r="1.1" fill="#4a3600"/>
   </symbol>
+  <symbol id="ico-col" viewBox="-10 -10 20 20"><path d="M0-6.5 6.5 5H-6.5Z" fill="currentColor"/></symbol>
   <symbol id="ico-biere" viewBox="-10 -10 20 20">
     <path d="M5.2-1.4H7.4C8.6-1.4 9.2-.8 9.2.4V3.6C9.2 4.8 8.6 5.4 7.4 5.4H4.9" fill="none" stroke="#8a5a00" stroke-width="1.7"/>
     <path d="M-5.6-3.8H5.6L4.7 8.6H-4.7Z" fill="#f2a900" stroke="#8a5a00" stroke-width="1" stroke-linejoin="round"/>
@@ -1256,8 +1264,8 @@ img{max-width:100%}
       <h3 class="sheet-title" id="sheet-title">Aperçu du tracé</h3>
       <p class="sheet-stats" id="sheet-stats"></p>
       <p class="sheet-villages" id="sheet-villages" hidden></p>
-      <p class="sheet-villages" id="sheet-cols" hidden></p>
-      <p class="sheet-villages" id="sheet-ravitos" hidden></p>
+      <div class="sheet-liste" id="sheet-cols" hidden></div>
+      <div class="sheet-liste" id="sheet-ravitos" hidden></div>
     </div>
     <button class="sheet-close" type="button" id="sheet-close" aria-label="Fermer l’aperçu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
@@ -1854,16 +1862,20 @@ img{max-width:100%}
     var vil=document.getElementById("sheet-villages");
     vil.hidden=!P.vi.length;
     vil.innerHTML=P.vi.length?"Par "+P.vi.map(function(v){return "<b>"+esc(v.nom)+"</b>";}).join(" · "):"";
-    var cl=document.getElementById("sheet-cols"),passages={};
+    /* Cols puis ravitaillements : un par ligne, avec leur repère de la carte (triangle, banane) */
+    function liste(id,titre,ico,lignes){
+      var el=document.getElementById(id);
+      el.hidden=!lignes.length;
+      el.innerHTML=lignes.length?"<p>"+titre+"</p><ul>"+lignes.map(function(l){
+        return '<li><svg class="sl-ico" aria-hidden="true"><use href="#ico-'+ico+'"/></svg><b>'+esc(l[0])+"</b> <span>"+l[1]+"</span></li>";
+      }).join("")+"</ul>":"";
+    }
+    var passages={};
     (P.cols||[]).forEach(function(c){(passages[c.nom]=passages[c.nom]||{c:c,n:0}).n++;});
-    cl.hidden=!(P.cols||[]).length;
-    cl.innerHTML=Object.keys(passages).map(function(k){var p=passages[k];
-      return "<b>"+esc(k)+"</b>\u00a0"+altitude(p.c.alt)+(p.n>1?" ("+p.n+"\u00a0passages)":"");}).join(" · ");
-    if(!cl.hidden)cl.innerHTML="Cols : "+cl.innerHTML;
-    var rv=document.getElementById("sheet-ravitos"),ravitos=P.ravitos||[];
-    rv.hidden=!ravitos.length;
-    rv.innerHTML=ravitos.length?'<svg class="ico-inline" aria-hidden="true"><use href="#ico-banane"/></svg>Ravitaillements : '+
-      ravitos.map(function(r){return "<b>"+esc(r.nom)+"</b>\u00a0km\u00a0"+String(r.annonce).replace(".",",");}).join(" · "):"";
+    liste("sheet-cols","Cols","col",Object.keys(passages).map(function(k){var p=passages[k];
+      return [k,altitude(p.c.alt)+(p.n>1?" ("+p.n+"\u00a0passages)":"")];}));
+    liste("sheet-ravitos","Ravitaillements","banane",(P.ravitos||[]).map(function(r){
+      return [r.nom,"km\u00a0"+String(r.annonce).replace(".",",")];}));
     sheetMap.setAttribute("aria-label","Tracé GPS du "+info.title+(info.sens?", "+info.sens:"")+" : parcours de "+kmText(P)+" km au départ "+(info.depart?"de "+info.depart:"de la mairie de Quint-Fonsegrives")+".");
     document.getElementById("sheet-legend").textContent=info.legende||LEGENDE_CLUB;
     var gpx=document.getElementById("sheet-gpx");
