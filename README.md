@@ -4,7 +4,7 @@ Site statique publié avec GitHub Pages.
 
 ## Contenu du dépôt
 
-- `index.html` : le site (une seule page, sections Le club, Sorties avec la météo, Parcours, Saison, Tour de France, Cyclosportive, Photos, Adhésion, Commande maillot club, Contact, Application mobile).
+- `index.html` : le site (une seule page, sections Le club, Sorties avec la météo, Parcours, Saison, Tour de France, Cyclosportives, Photos, Adhésion, Commande maillot club, Contact, Application mobile).
 - `manifest.webmanifest`, `sw.js`, `icons/` : l'application installable sur Android et iPhone.
 - `data/sorties.json` : les sorties à venir et les parcours du club, lus par la page à chaque ouverture.
 - `tools/maj_calendrier.py` : met à jour `data/sorties.json` depuis le calendrier Google « FRF Cyclo » et OpenRunner.
@@ -66,7 +66,7 @@ reste dans la liste, `tools/maj_calendrier.py` garde les sorties parties depuis 
 
 ## Cyclosportives
 
-La section « Cyclosportive » présente une fiche par épreuve, d'après `source/cyclosportives.json` : nom, date,
+La section « Cyclosportives » présente une fiche par épreuve, d'après `source/cyclosportives.json` : nom, date,
 lieu, édition, présentation, parcours (nom, km, dénivelé, remarque), site officiel et lien d'inscription.
 Pour ajouter une épreuve, ajouter une entrée à ce fichier puis assembler le site (`python3 source/build.py`).
 Les fiches sont rangées par date ; une épreuve passée n'est plus affichée à partir du lendemain.

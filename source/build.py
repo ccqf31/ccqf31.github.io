@@ -122,7 +122,7 @@ def cyclosportives_js():
 
 
 def cyclosportives_html():
-    """Fiches de la section Cyclosportive, d'après source/cyclosportives.json, dans l'ordre des dates.
+    """Fiches de la section Cyclosportives, d'après source/cyclosportives.json, dans l'ordre des dates.
     Pour ajouter une cyclosportive : ajouter une entrée au fichier, puis assembler le site.
     Aperçu d'un parcours : d'après sa trace GPX officielle (« gpx ») ou son parcours OpenRunner public
     (« openrunner »), voir tools/cyclosportives.py ; ou sinon
