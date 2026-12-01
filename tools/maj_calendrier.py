@@ -311,6 +311,7 @@ def lire_openrunner(lien):
         "el": elev["full_encoded"], "shape": route["shape"]["full_encoded"],
         "or": OPENRUNNER_PAGE.format(m.group(1)),
         "passes": route.get("passes") or [],   # cols du parcours : nom, altitude, distance depuis le départ
+        "pois": route.get("pois") or [],       # points posés par l'auteur du parcours (ravitaillements…)
     }
 
 

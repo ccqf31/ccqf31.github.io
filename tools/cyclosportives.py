@@ -10,6 +10,10 @@ Cols : ceux qu'OpenRunner donne pour le parcours ; pour une trace GPX, ceux que 
 dans « cols » (nom, km annoncé par l'organisateur, altitude officielle facultative), placés au point le plus
 haut de la trace à moins de 2 km du kilomètre annoncé.
 
+Ravitaillements : ceux que l'auteur du parcours OpenRunner a posés (symbole « ravitaillement ») ; pour une trace
+GPX, ceux que la fiche liste dans « ravitos » (nom, km du road book). Un ravitaillement qui porte le nom d'un
+col est placé au sommet de ce col.
+
 Usage (depuis la racine du dépôt), après avoir ajouté ou changé un lien GPX ou OpenRunner :
     python3 tools/cyclosportives.py
     python3 source/build.py
@@ -62,7 +66,25 @@ def col(nom, altitude, km, point):
     return [nom, round(altitude), round(km, 1), round(point[0] * 1e5), round(point[1] * 1e5)]
 
 
-def apercu_gpx(points, nom, cols=()):
+RAVITAILLEMENT_OPENRUNNER = 3   # symbole « Pit stop (refreshments) » des points OpenRunner
+
+
+def ravito(nom, km, point, annonce=None):
+    """Un ravitaillement de l'aperçu : [nom, km depuis le départ, latitude ×1e5, longitude ×1e5, km annoncé].
+    Le km annoncé (road book) est celui qu'on affiche ; le premier place le ravitaillement sur le profil."""
+    return [nom, round(km, 1), round(point[0] * 1e5), round(point[1] * 1e5), annonce if annonce is not None else round(km)]
+
+
+def point_au_km(points, cumul, km):
+    """Point de la trace à km kilomètres du départ."""
+    d, i = km * 1000, 0
+    while i < len(cumul) - 2 and cumul[i + 1] < d:
+        i += 1
+    t = min(1, max(0, (d - cumul[i]) / ((cumul[i + 1] - cumul[i]) or 1)))
+    return (points[i][0] + t * (points[i + 1][0] - points[i][0]), points[i][1] + t * (points[i + 1][1] - points[i][1]))
+
+
+def apercu_gpx(points, nom, cols=(), ravitos=()):
     """Aperçu d'une trace : longueur, montée, profil tous les PAS mètres, tracé simplifié, villages, cols."""
     cumul = cumuler(points)
     longueur = cumul[-1]
@@ -82,7 +104,17 @@ def apercu_gpx(points, nom, cols=()):
         "ps": M.encoder([(round(la * 1e5), round(lo * 1e5)) for la, lo in pts]),
         "vi": M.villages(pts, nom),
         "cols": [col_gpx(points, cumul, c) for c in cols],
+        "ravitos": [ravito_gpx(points, cumul, r, cols) for r in ravitos],
     }
+
+
+def ravito_gpx(points, cumul, r, cols):
+    """Ravitaillement du road book : au sommet du col du même nom, sinon au kilomètre annoncé."""
+    for c in cols:
+        if M.normaliser(c["nom"]) == M.normaliser(r["nom"]):
+            sommet = col_gpx(points, cumul, c)
+            return ravito(r["nom"], sommet[2], (sommet[3] / 1e5, sommet[4] / 1e5), r["km"])
+    return ravito(r["nom"], r["km"], point_au_km(points, cumul, r["km"]), r["km"])
 
 
 def col_gpx(points, cumul, c):
@@ -106,14 +138,25 @@ def apercu_openrunner(lien, nom):
     points = [(la / 1e5, lo / 1e5) for la, lo in M.decoder(trace["shape"], 2)]
     cumul = cumuler(points)
     echelle = cumul[-1] / trace["len"]
-    pv["cols"] = []
-    for p in sorted(trace["passes"], key=lambda p: p["location_in_meter"]):
-        d, i = p["location_in_meter"] * echelle, 0
-        while i < len(cumul) - 2 and cumul[i + 1] < d:
-            i += 1
-        t = min(1, max(0, (d - cumul[i]) / ((cumul[i + 1] - cumul[i]) or 1)))
-        pt = (points[i][0] + t * (points[i + 1][0] - points[i][0]), points[i][1] + t * (points[i + 1][1] - points[i][1]))
-        pv["cols"].append(col(p["name"], p["altitude_in_meter"], p["location_in_meter"] / 1000, pt))
+    pv["cols"] = [col(p["name"], p["altitude_in_meter"], p["location_in_meter"] / 1000,
+                      point_au_km(points, cumul, p["location_in_meter"] * echelle / 1000))
+                  for p in sorted(trace["passes"], key=lambda p: p["location_in_meter"])]
+    # Ravitaillements posés par l'auteur : au point le plus proche du tracé (à moins de 500 m)
+    pv["ravitos"] = []
+    for poi in trace["pois"]:
+        if (poi.get("poi_symbol") or {}).get("id") != RAVITAILLEMENT_OPENRUNNER:
+            continue
+        lieu = (float(poi["latitude"]), float(poi["longitude"]))
+        i = min(range(len(points)), key=lambda i: distance(points[i], lieu))
+        if distance(points[i], lieu) > 500:
+            print(f"Attention : ravitaillement « {poi['title']} » à {distance(points[i], lieu):.0f} m du tracé, ignoré")
+            continue
+        pv["ravitos"].append(ravito(poi["title"], cumul[i] / echelle / 1000, points[i]))
+        # Un col du même nom prend l'orthographe du ravitaillement (« Col de Légrillou » plutôt que « Legrillou »)
+        for c in pv["cols"]:
+            if M.normaliser(c[0]) == M.normaliser(poi["title"]):
+                c[0] = poi["title"]
+    pv["ravitos"].sort(key=lambda r: r[1])
     return pv
 
 
@@ -129,7 +172,7 @@ def main():
             try:
                 if p.get("gpx"):
                     trace = apercu_gpx(lire_gpx(M.telecharger(lien).decode("utf-8", "replace")), p.get("lieux") or p["nom"],
-                                       p.get("cols", ()))
+                                       p.get("cols", ()), p.get("ravitos", ()))
                 else:
                     trace = apercu_openrunner(lien, p.get("lieux") or p["nom"])
             except Exception as err:   # trace indisponible : on garde l'aperçu précédent s'il existe
@@ -140,7 +183,8 @@ def main():
             traces[lien] = trace
             print(f"{epreuve['nom']} · {p['nom']} : {trace['len'] / 1000:.1f} km, {trace['up']} m D+ calculés "
                   f"(annoncés : {p['km']} km, {p['dp']} m D+), {len(trace['vi'])} villages, cols : "
-                  + (", ".join(f"{c[0]} {c[1]} m km {c[2]}" for c in trace["cols"]) or "aucun"))
+                  + (", ".join(f"{c[0]} {c[1]} m km {c[2]}" for c in trace["cols"]) or "aucun")
+                  + ", ravitaillements : " + (", ".join(f"{r[0]} km {r[1]}" for r in trace["ravitos"]) or "aucun"))
     TRACES.write_text(json.dumps(traces, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
 

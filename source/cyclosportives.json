@@ -80,6 +80,20 @@
             "km": 95,
             "alt": 1292
           }
+        ],
+        "ravitos": [
+          {
+            "nom": "Col des Ares",
+            "km": 29
+          },
+          {
+            "nom": "Col de Menté",
+            "km": 58
+          },
+          {
+            "nom": "Col du Portillon",
+            "km": 95
+          }
         ]
       },
       {
@@ -104,6 +118,20 @@
             "km": 95,
             "alt": 1292
           }
+        ],
+        "ravitos": [
+          {
+            "nom": "Col des Ares",
+            "km": 29
+          },
+          {
+            "nom": "Col de Menté",
+            "km": 58
+          },
+          {
+            "nom": "Col du Portillon",
+            "km": 95
+          }
         ]
       },
       {
@@ -117,6 +145,12 @@
             "nom": "Col du Portillon",
             "km": 47.8,
             "alt": 1292
+          }
+        ],
+        "ravitos": [
+          {
+            "nom": "Col du Portillon",
+            "km": 47.8
           }
         ]
       }
