@@ -17,7 +17,7 @@ import json
 import re
 from pathlib import Path
 
-VERSION = "1.8.2"
+VERSION = "1.9.0"
 DATE = "1er décembre 2026"     # date affichée avec la version, dans la section « Application mobile »
 
 RACINE = Path(__file__).resolve().parent.parent
