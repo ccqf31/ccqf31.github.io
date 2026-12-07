@@ -49,9 +49,12 @@ def api(chemin, **params):
                 time.sleep(0.3)
                 return json.loads(rep.read())
         except urllib.error.HTTPError as err:
-            if err.code != 429 or essai == 3:
-                raise
-            time.sleep(2 * (essai + 1))
+            if err.code == 429 and essai < 3:
+                time.sleep(2 * (essai + 1))
+                continue
+            # Message de GoatCounter (jamais la clé, qui n'est que dans l'en-tête)
+            detail = err.read().decode("utf-8", "replace")[:500]
+            raise SystemExit(f"GoatCounter a répondu {err.code} pour {chemin} ({urllib.parse.urlencode(params, doseq=True)[:200]}) : {detail}")
 
 
 def provenance(nom):
