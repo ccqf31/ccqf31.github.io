@@ -68,7 +68,9 @@ compte OpenRunner du club (« FRFCYCLO ») ceux du même numéro et du même sen
 « 005 AH Montbrun-Montesquieu… » : T ou AH pour le sens anti-horaire). Il essaie d'abord le plus récemment modifié
 (la dernière version du parcours) et ne garde une trace que si elle se vérifie comme les autres. Cette recherche est
 refaite à chaque mise à jour, sans être mémorisée : un parcours créé ou rendu public sur ce compte avec le bon numéro
-apparaît sur le site à la mise à jour horaire suivante, sans toucher au calendrier. Un parcours privé n'est pas vu.
+apparaît sur le site à la mise à jour suivante du robot, sans toucher au calendrier. Un parcours privé n'est pas vu.
+Si le calendrier ne donne ni distance ni commune pour un parcours, rien n'est vérifiable : le parcours le plus récent
+du compte est retenu, et son nom OpenRunner (« 108 AH v2.0 Giroussens 91km » → « Giroussens ») sert de nom.
 
 ## Traces GPX à télécharger
 

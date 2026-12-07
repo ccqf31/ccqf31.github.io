@@ -398,6 +398,13 @@ def parcours_du_club():
         page += 1
 
 
+def nom_openrunner(titre):
+    """Nom d'un parcours d'après son titre OpenRunner : « 108 AH v2.0 Giroussens 91km 1050dev+ » → « Giroussens »."""
+    t = TITRE_OPENRUNNER.sub("", titre or "", count=1)
+    t = re.sub(r"(?i)\bv\d+(\.\d+)?\b|\b\d+([.,]\d+)?\s*km\b|\b\d+\s*(m\s*)?d[ée]v\w*\+?|^\s*[LC]\b", " ", t)
+    return " ".join(t.split()).strip(" -·")
+
+
 def construire(ics, maintenant, ancien=None):
     cal = icalendar.Calendar.from_ical(ics)
     tous = recurring_ical_events.of(cal).between(maintenant - HISTORIQUE, maintenant + datetime.timedelta(days=400))
@@ -469,7 +476,9 @@ def construire(ics, maintenant, ancien=None):
         # Pas de trace valable dans le calendrier : les parcours du même numéro et du même sens publiés par le
         # compte OpenRunner du club, le plus récemment modifié d'abord (la dernière version du parcours), retenus
         # s'ils se vérifient. Cherchés à chaque mise à jour, sans être mémorisés : une nouvelle version les remplace.
-        if not p["o"] and (km_annonce or cites):
+        # Si le calendrier ne donne ni distance ni commune, rien n'est vérifiable : le plus récent est retenu, et
+        # son nom OpenRunner (« 108 AH v2.0 Giroussens 91km » → « Giroussens ») sert de nom au parcours.
+        if not p["o"]:
             try:
                 candidats = parcours_du_club().get(cle, [])
             except Exception as err:
@@ -484,8 +493,15 @@ def construire(ics, maintenant, ancien=None):
                 except Exception as err:
                     print(f"Attention : aperçu impossible pour le parcours {cle} ({lien}) : {err}", file=sys.stderr)
                     continue
-                if not doute(pv, km_annonce, cites):
-                    print(f"Parcours {cle} « {p['nom'] or ''} » : trace trouvée sur le compte OpenRunner du club ({lien}).")
+                verifiable = bool(km_annonce or cites)
+                if not verifiable or not doute(pv, km_annonce, cites):
+                    if not p["nom"]:
+                        try:
+                            p["nom"] = nom_openrunner(lire_openrunner(lien)["name"]) or None
+                        except Exception:
+                            pass
+                    print(f"Parcours {cle} « {p['nom'] or ''} » : trace trouvée sur le compte OpenRunner du club ({lien})"
+                          + ("." if verifiable else ", sans distance ni commune à vérifier dans le calendrier."))
                     p.update(o=lien, pv=pv, km=round(pv["len"] / 1000, 1), dp=pv["up"], du_compte=True)
                     break
         if garmin:      # la table suit la trace retenue (ou l'oublie si aucune ne convient, ou si elle vient du compte)
