@@ -93,6 +93,7 @@ def lire(maintenant):
             break
 
     jours = [(debut_jour + datetime.timedelta(days=i)).isoformat() for i in range(JOURS)]
+    pages_vues = [h["path_id"] for h in hits if not h.get("event")]   # les visites, sans les gestes
     visites = {j: [0, 0] for j in jours}         # jour → [visites, dont application]
     gestes = []                                  # (chemin, titre, {jour: n})
     for h in hits:
@@ -123,11 +124,19 @@ def lire(maintenant):
                 groupes[genre][cle] += n
         debut_p = datetime.datetime.combine(datetime.date.fromisoformat(depuis), datetime.time(), TZ).astimezone(datetime.timezone.utc)
         refs, tailles = {}, {}
-        for s in api("stats/toprefs", start=iso(debut_p), end=iso(fin), limit=20).get("stats") or []:
+        # Provenance et appareils des visites seulement : les gestes n'ont ni provenance ni taille d'écran
+        def par(page):
+            try:
+                return api(f"stats/{page}", start=iso(debut_p), end=iso(fin), limit=20,
+                           **({"include_paths": pages_vues} if pages_vues else {})).get("stats") or []
+            except SystemExit as err:      # filtre refusé : sans filtre plutôt que rien
+                print(f"Attention : {err}")
+                return api(f"stats/{page}", start=iso(debut_p), end=iso(fin), limit=20).get("stats") or []
+        for s in par("toprefs"):
             nom = provenance(s.get("name"))
             if "ccqf31.github.io" not in nom:
                 refs[nom] = refs.get(nom, 0) + (s.get("count") or 0)
-        for s in api("stats/sizes", start=iso(debut_p), end=iso(fin), limit=20).get("stats") or []:
+        for s in par("sizes"):
             nom = APPAREILS.get(s.get("name") or "", s.get("name"))
             tailles[nom] = tailles.get(nom, 0) + (s.get("count") or 0)
         periodes[str(nb)] = {
@@ -187,7 +196,7 @@ def main():
     sortie.parent.mkdir(parents=True, exist_ok=True)
     sortie.write_text(json.dumps(donnees, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     p = donnees["periodes"]["30"]
-    print(f"{sortie.name} : {p['visites']} visites sur 30 jours, dont {p['app']} depuis l'application.")
+    print(f"{sortie.name} : {p['visites']} visite(s) sur 30 jours, dont {p['app']} depuis l'application.")
 
 
 if __name__ == "__main__":
