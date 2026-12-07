@@ -16,6 +16,7 @@
   --line:#D4DED8;
   --vert:#007E4E;            /* vert de la ville */
   --vert-text:#007E4E;
+  --barre:#007E4E;           /* barres des graphiques (statistiques) */
   --bleu:#0063AE;            /* bleu de la ville */
   --jaune:#FEDD02;           /* jaune de la ville */
   --on-jaune:#1A1A0A;
@@ -39,7 +40,7 @@
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     --paper:#0B1612; --surface:#12201A; --ink:#E4EEE8; --muted:#97AA9F; --line:#22362C;
-    --vert:#0A4E34; --vert-text:#4CC28F; --bleu:#74B4F2; --jaune:#FEDD02; --on-jaune:#1A1A0A;
+    --vert:#0A4E34; --vert-text:#4CC28F; --bleu:#74B4F2; --jaune:#FEDD02; --on-jaune:#1A1A0A; --barre:#3DAE7C;
     --on-vert:#F1F8F4; --on-vert-muted:#A6CDB9; --vert-line:rgba(241,248,244,.18);
     --profile-fill:rgba(241,248,244,.10); --logo-bg:#FFFFFF;
     --todo:#FEDD02; --todo-bg:rgba(254,221,2,.10); --shadow:rgba(0,0,0,.6);
@@ -48,7 +49,7 @@
 }
 :root[data-theme="dark"]{
   --paper:#0B1612; --surface:#12201A; --ink:#E4EEE8; --muted:#97AA9F; --line:#22362C;
-  --vert:#0A4E34; --vert-text:#4CC28F; --bleu:#74B4F2; --jaune:#FEDD02; --on-jaune:#1A1A0A;
+  --vert:#0A4E34; --vert-text:#4CC28F; --bleu:#74B4F2; --jaune:#FEDD02; --on-jaune:#1A1A0A; --barre:#3DAE7C;
   --on-vert:#F1F8F4; --on-vert-muted:#A6CDB9; --vert-line:rgba(241,248,244,.18);
   --profile-fill:rgba(241,248,244,.10); --logo-bg:#FFFFFF;
   --todo:#FEDD02; --todo-bg:rgba(254,221,2,.10); --shadow:rgba(0,0,0,.6);
@@ -82,6 +83,7 @@ a{color:inherit}
 .logo-tile{flex:none;display:grid;place-items:center;background:var(--logo-bg);border-radius:6px;padding:4px 6px;line-height:0}
 .logo-tile img{display:block;height:40px;width:auto}
 .nav{display:flex;gap:.15rem}
+.nav a.nav-tel{display:none}   /* « Statistiques » : seulement dans le menu du téléphone, le menu d'ordinateur est plein */
 .nav a{font-family:var(--display);font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:1rem;text-decoration:none;padding:.4rem .7rem;border-radius:4px;color:var(--on-vert);white-space:nowrap}
 @media (hover:hover){.nav a:hover{background:var(--vert-line)}}
 @media (max-width:1400px){.nav a{padding:.4rem .5rem;letter-spacing:.045em}}
@@ -92,6 +94,7 @@ a{color:inherit}
   .nav{display:none;position:absolute;left:0;right:0;top:100%;flex-direction:column;gap:0;background:var(--vert);border-bottom:1px solid var(--vert-line);padding-block:.25rem 1rem;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));max-height:calc(100dvh - 80px);overflow-y:auto;overscroll-behavior:contain}
   .top.open .nav{display:flex}
   .nav a{display:flex;align-items:center;min-height:47px;padding:0 .25rem;font-size:1.2rem;border-bottom:1px solid var(--vert-line);border-radius:0}
+  .nav a.nav-tel{display:flex}
 }
 .scrim{position:fixed;inset:0;z-index:19;background:var(--shadow)}
 
@@ -569,6 +572,7 @@ html.locked{overflow:hidden}
 .app-status{padding:.9rem 1.1rem;border-radius:8px;border-left:5px solid var(--vert-text);background:var(--surface);font-weight:600}
 .version{font-family:var(--mono);font-size:.78rem;letter-spacing:.06em;color:var(--muted);text-align:center;padding-top:1.25rem;border-top:1px solid var(--line)}
 .foot .attrib{flex-basis:100%;font-size:.75rem}
+.foot-lien{color:var(--on-vert);text-underline-offset:3px}
 
 /* Photos du club : galerie et agrandissement */
 /* Grille régulière de cases 16/9 ; chaque photo y tient entière (aucun cycliste coupé) */
@@ -637,6 +641,42 @@ html.locked{overflow:hidden}
 }
 .btn:active,.mini-btn:active,.chip:active,.copy:active,.link-out:active,.cal-go:active,.dir-links a:active,.more-btn:active,.tabbar a:active{transform:scale(.97)}
 .cal-side .cal-btn:active{transform:scale(.98)}
+
+/* Statistiques d'utilisation : barres d'une seule couleur (vert du site, un ton plus sombre en mode sombre) */
+.st{display:flex;flex-direction:column;gap:1rem}
+.st-periodes{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+.st-periodes button{min-height:40px;padding:.35rem .95rem;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);font:600 .9rem var(--body);cursor:pointer}
+.st-periodes button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+.st-periodes button:focus-visible,.st-jours:focus-visible{outline:3px solid var(--jaune);outline-offset:2px}
+.st-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10.5rem),1fr));gap:.75rem}
+.st-tuile{display:flex;flex-direction:column;gap:.15rem;padding:1rem 1.1rem;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.st-tuile span{font-size:.86rem;color:var(--muted)}
+.st-tuile b{font-family:var(--body);font-size:2.1rem;font-weight:700;line-height:1.1;color:var(--ink)}
+.st-tuile small{font-size:.84rem;color:var(--muted)}
+.st-carte{position:relative;margin:0;min-width:0;padding:1rem 1.1rem 1.1rem;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.st-carte figcaption,.st-carte h3{margin:0 0 .7rem;font-family:var(--body);font-size:1rem;font-weight:700;text-transform:none;letter-spacing:0;color:var(--ink)}
+.st-jours{height:230px}
+.st-jours svg{display:block;width:100%;height:100%}
+.st-grid{stroke:var(--line);stroke-width:1}
+.st-axe{fill:var(--muted);font-family:var(--mono);font-size:10.5px;font-variant-numeric:tabular-nums}
+.st-col{fill:var(--barre);transition:opacity .12s}
+.st-jours.survol .st-col{opacity:.45}
+.st-jours.survol .st-col.on{opacity:1}
+.st-bulle{position:absolute;z-index:2;pointer-events:none;transform:translate(-50%,-100%);padding:.4rem .6rem;border-radius:6px;background:var(--ink);color:var(--surface);font-size:.84rem;line-height:1.35;white-space:nowrap;box-shadow:0 6px 18px -8px var(--shadow)}
+.st-bulle b{display:block;font-size:1rem}
+.st-table{margin-top:.75rem;font-size:.88rem;color:var(--muted)}
+.st-table summary{cursor:pointer;min-height:32px;display:inline-flex;align-items:center}
+.st-table table{margin-top:.5rem;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.st-table th,.st-table td{padding:.2rem .9rem .2rem 0;text-align:right;color:var(--ink)}
+.st-table th:first-child,.st-table td:first-child{text-align:left}
+.st-table th{font-weight:600;color:var(--muted)}
+.st-grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,21rem),1fr));gap:.75rem}
+.st-liste{list-style:none;margin:0;padding:0;display:grid;gap:.6rem}
+.st-liste li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.25rem .75rem;align-items:baseline;font-size:.92rem;color:var(--ink)}
+.st-liste .nom{min-width:0;overflow-wrap:anywhere}
+.st-liste .val{font-weight:700;font-variant-numeric:tabular-nums}
+.st-liste .barre{grid-column:1/-1;display:block;height:8px;min-width:2px;border-radius:0 4px 4px 0;background:var(--barre)}
+.st-rien{color:var(--muted);font-size:.9rem}
 </style>
 
 <header class="top" id="top">
@@ -658,6 +698,7 @@ html.locked{overflow:hidden}
       <a href="#maillot">Commande maillot club</a>
       <a href="#contact">Contact</a>
       <a href="#appli">Application mobile</a>
+      <a class="nav-tel" href="#statistiques">Statistiques</a>
     </nav>
   </div>
 </header>
@@ -701,8 +742,8 @@ html.locked{overflow:hidden}
       </div>
 
       <div class="cta">
-        <a class="btn btn-yellow" href="#adhesion">Venir rouler avec nous</a>
-        <a class="btn btn-ghost" href="#sorties">Voir les horaires</a>
+        <a class="btn btn-yellow" href="#adhesion" data-stat="accueil/venir-rouler-avec-nous">Venir rouler avec nous</a>
+        <a class="btn btn-ghost" href="#sorties" data-stat="accueil/voir-les-horaires">Voir les horaires</a>
       </div>
     </div>
 
@@ -876,7 +917,7 @@ html.locked{overflow:hidden}
       <!-- Vidéo officielle du Tour de France (Dailymotion xbq70d6). Avec l'identifiant du lecteur Dailymotion du club
            (data-player), elle se lit dans la page avec un bouton plein écran ; sans, la vignette l'ouvre sur letour.fr -->
       <div class="tdf-video" id="tdf-video" data-video="xbq70d6" data-player="" data-titre="Découvrez le parcours 2027">
-        <a class="tdf-launch" href="https://www.letour.fr/fr/video/11631/decouvrez-le-parcours-2027" target="_blank" rel="noopener">
+        <a class="tdf-launch" href="https://www.letour.fr/fr/video/11631/decouvrez-le-parcours-2027" target="_blank" rel="noopener" data-stat="tour-de-france/video-parcours-2027">
           <span class="tdf-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8.5 5.5v13l10.5-6.5z"/></svg></span>
           <span class="tdf-txt"><b>Découvrez le parcours 2027</b><span class="tdf-sous">Vidéo officielle du Tour de France, sur letour.fr ↗</span></span>
         </a>
@@ -912,12 +953,12 @@ html.locked{overflow:hidden}
         <h3 class="h3">L’application officielle du Tour</h3>
         <p class="week-note">Pour suivre la course en temps réel et toutes les étapes en direct, d’après letour.fr. Elle est éditée par A.S.O., l’organisateur du Tour de France.</p>
         <div class="stores tdf-stores">
-          <a class="store" href="https://play.google.com/store/apps/details?id=com.aso.tdf2012int" target="_blank" rel="noopener">
+          <a class="store" href="https://play.google.com/store/apps/details?id=com.aso.tdf2012int" target="_blank" rel="noopener" data-stat="tour-de-france/appli-android">
             <span class="store-logo android">__ANDROID__</span>
             <span class="store-text"><small>Google Play</small><b>Télécharger sur Android</b></span>
             <svg class="store-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>
           </a>
-          <a class="store" href="https://apps.apple.com/app/id1528742741" target="_blank" rel="noopener">
+          <a class="store" href="https://apps.apple.com/app/id1528742741" target="_blank" rel="noopener" data-stat="tour-de-france/appli-iphone">
             <span class="store-logo apple">__APPLE__</span>
             <span class="store-text"><small>App Store</small><b>Télécharger sur iPhone</b></span>
             <svg class="store-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>
@@ -1208,12 +1249,47 @@ html.locked{overflow:hidden}
       <p class="version" id="version">Version du site __VERSION__ · mise à jour le __DATE__</p>
     </div>
   </section>
+
+  <section class="section" id="statistiques">
+    <div class="wrap stack">
+      <div class="sec-head">
+        <div>
+          <p class="kicker">Statistiques</p>
+          <h2>Statistiques d’utilisation</h2>
+          <p class="sec-sub">Comment le site du club est utilisé : visites, parcours consultés, traces téléchargées. Chiffres anonymes, sans cookies, mesurés par GoatCounter et mis à jour chaque matin.</p>
+        </div>
+      </div>
+      <div class="st" id="st" hidden>
+        <div class="st-periodes" role="group" aria-label="Période">
+          <button type="button" data-j="7" aria-pressed="false">7 jours</button>
+          <button type="button" data-j="30" aria-pressed="true">30 jours</button>
+          <button type="button" data-j="90" aria-pressed="false">90 jours</button>
+          <span class="pill st-exemple" id="st-exemple" hidden>Données d’exemple</span>
+        </div>
+        <div class="st-kpi" id="st-kpi"></div>
+        <figure class="st-carte">
+          <figcaption id="st-titre-jours">Visites par jour</figcaption>
+          <div class="st-jours" id="st-jours"></div>
+          <div class="st-bulle" id="st-bulle" role="status" hidden></div>
+          <details class="st-table">
+            <summary>Voir les chiffres</summary>
+            <table><thead><tr><th scope="col" id="st-col-date">Jour</th><th scope="col">Visites</th><th scope="col">Dont application</th></tr></thead><tbody id="st-lignes"></tbody></table>
+          </details>
+        </figure>
+        <div class="st-grille" id="st-grille"></div>
+        <p class="week-note" id="st-maj"></p>
+      </div>
+      <p class="week-note" id="st-vide">Les statistiques apparaîtront ici après les premières visites. Elles sont mises à jour chaque matin.</p>
+    </div>
+  </section>
 </main>
 
 <footer class="foot">
   <div class="wrap">
     <span class="foot-brand"><span class="logo-tile"><img src="data:image/png;base64,__LOGO__" alt="Quint-Fonsegrives" width="230" height="160"></span><strong>CCQF · Cyclo-Club Quint-Fonsegrives</strong></span>
     <span>Salle de la Marne, 2 rue des Côteaux, 31130 Quint-Fonsegrives</span>
+    __AUDIENCE__
+    <a class="foot-lien" href="#statistiques">Statistiques d’utilisation</a>
     <span class="attrib">Android est une marque de Google LLC ; le robot Android est reproduit à partir d’une création de Google, sous licence Creative Commons Attribution 3.0. Apple, iPhone et iPad sont des marques d’Apple Inc.</span>
   </div>
 </footer>
@@ -1405,6 +1481,33 @@ html.locked{overflow:hidden}
     return [9,0];
   }
   function stamp(x){return ""+x.getFullYear()+pad(x.getMonth()+1)+pad(x.getDate())+"T"+pad(x.getHours())+pad(x.getMinutes())+"00";}
+  /* ---------- Statistiques (GoatCounter, si le site en a) : un geste compté sous un nom lisible ---------- */
+  function slug(t){return String(t).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");}
+  function stat(nom,titre){
+    try{if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path:nom,title:titre||nom,event:true});}catch(err){}
+  }
+  /* Un clic sur un bouton ou un lien marqué (data-stat), ou sur un lien vers un autre site */
+  document.addEventListener("click",function(ev){
+    var el=ev.target.closest&&ev.target.closest("a,button");
+    if(!el)return;
+    var nom=el.getAttribute("data-stat");
+    if(!nom&&el.tagName==="A"&&el.host&&el.host!==location.host)nom="lien/"+el.host.replace(/^www\./,"");
+    if(nom)stat(nom,(el.textContent||"").replace(/\s+/g," ").trim().slice(0,80));
+  },true);
+  /* Rubriques vues : chacune comptée une fois par visite, quand elle occupe la moitié de l'écran
+     (ou s'affiche à moitié, pour une rubrique plus petite que l'écran) */
+  if("IntersectionObserver" in window){
+    var vues=new IntersectionObserver(function(entrees){
+      entrees.forEach(function(en){
+        if(!en.isIntersecting||en.intersectionRect.height<Math.min(en.boundingClientRect.height,innerHeight)*0.5)return;
+        vues.unobserve(en.target);
+        var h=en.target.querySelector("h2,h3");
+        stat("rubrique/"+en.target.id,h?h.textContent.trim():en.target.id);
+      });
+    },{threshold:[0,0.05,0.1,0.15,0.2,0.3,0.4,0.5,0.6,0.8,1]});
+    ["sorties","meteo","calendrier","parcours","saison","tour","cyclosportive","photos","adhesion","maillot","contact","appli"]
+      .forEach(function(id){var el=document.getElementById(id);if(el)vues.observe(el);});
+  }
   function remplirCarte(carte,r,chg){
     var q=function(c){return carte.querySelector("."+c);};
     var dirDt=q("next-dir-dt"),dirDd=q("next-dir"),ns=q("next-season");
@@ -1419,6 +1522,13 @@ html.locked{overflow:hidden}
     q("next-garmin").hidden=!(parcours&&garmin);if(garmin)q("next-garmin").href=garmin;
     q("next-or").hidden=!(parcours&&or);if(or)q("next-or").href=or;
     q("next-cal").hidden=parcours;q("next-iti").hidden=parcours;
+    if(r){
+      var nomStat=slug(rideTitle(r));
+      q("next-garmin").setAttribute("data-stat","garmin/"+nomStat);
+      q("next-or").setAttribute("data-stat","openrunner/"+nomStat);
+      q("next-cal").setAttribute("data-stat","agenda/"+nomStat);
+    }
+    q("next-iti").setAttribute("data-stat","itineraire");
     if(r){
       var diff=Math.round((dayStart(r.date)-dayStart(now))/864e5);
       q("next-when").textContent=diff===0?"Aujourd’hui":diff===1?"Demain, "+JOURS[r.date.getDay()]:cap(dateFr(r.date));
@@ -1913,6 +2023,9 @@ html.locked{overflow:hidden}
     var g=document.getElementById("sheet-garmin"),o=document.getElementById("sheet-or");
     g.hidden=!info.g;if(info.g)g.href=info.g;
     o.hidden=!P.or;if(P.or)o.href=P.or;
+    var nomStat=slug(info.title);
+    gpx.setAttribute("data-stat","gpx/"+nomStat);g.setAttribute("data-stat","garmin/"+nomStat);o.setAttribute("data-stat","openrunner/"+nomStat);
+    stat("apercu/"+nomStat,info.title);
     sheetTrigger=btn;
     sheet.hidden=false;sheetScrim.hidden=false;
     document.documentElement.classList.add("locked");
@@ -2395,6 +2508,170 @@ html.locked{overflow:hidden}
   });
   document.getElementById("cs-vide").hidden=!!document.querySelector("#cs-liste .cs:not([hidden])");
 
+
+  /* ---------- Statistiques d'utilisation : graphiques d'après data/stats.json (robot GoatCounter, chaque matin) ---------- */
+  (function(){
+    var boite=document.getElementById("st");
+    if(!boite||!window.fetch)return;
+    var vide=document.getElementById("st-vide"),zone=document.getElementById("st-jours"),bulle=document.getElementById("st-bulle");
+    var stats=null,periode="30",pts=[],choisi=-1,geo=null;
+    var RUBRIQUES={sorties:"Sorties",meteo:"Météo",calendrier:"Calendrier",parcours:"Parcours",saison:"Saison",tour:"Tour de France",
+      cyclosportive:"Cyclosportives",photos:"Photos",adhesion:"Adhésion",maillot:"Maillot",contact:"Contact",appli:"Application mobile"};
+    var EPREUVES={"la-lapebie":"La Lapébie","l-ariegeoise":"L’Ariégeoise"};
+    var JC=["dim.","lun.","mar.","mer.","jeu.","ven.","sam."],MC=["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."];
+    function nfr(n){return Math.round(n).toLocaleString("fr-FR");}
+    function jourDe(t){var p=t.split("-");return new Date(+p[0],p[1]-1,+p[2]);}
+    function court(d){return d.getDate()+" "+MC[d.getMonth()];}
+    function el(tag,cls,texte){var e=document.createElement(tag);if(cls)e.className=cls;if(texte!=null)e.textContent=texte;return e;}
+    function joli(t){t=String(t).replace(/-/g," ");return t.charAt(0).toUpperCase()+t.slice(1);}
+    function visites(n){return nfr(n)+(n>1?" visites":" visite");}
+    /* Points du graphique : un par jour sur 7 ou 30 jours, un par semaine sur 90 jours */
+    function points(){
+      var j=stats.jours.slice(-(+periode));
+      if(periode!=="90")return j.map(function(x){var d=jourDe(x[0]);return {lbl:JC[d.getDay()]+" "+court(d),axe:court(d),n:x[1],app:x[2]};});
+      var r=[];
+      for(var fin=j.length;fin>0;fin-=7){
+        var bloc=j.slice(Math.max(0,fin-7),fin),d=jourDe(bloc[0][0]);
+        r.unshift({lbl:"Semaine du "+court(d),axe:court(d),n:bloc.reduce(function(s,x){return s+x[1];},0),app:bloc.reduce(function(s,x){return s+x[2];},0)});
+      }
+      return r;
+    }
+    /* Pas des graduations : 1, 2 ou 5 × 10^k, quatre graduations au plus */
+    function pasDe(max){var p=Math.pow(10,Math.floor(Math.log10(Math.max(1,max)))),k=[1,2,5,10];for(var i=0;i<k.length;i++)if(max/(k[i]*p)<=4)return k[i]*p;return 10*p;}
+    function dessinerJours(){
+      var W=zone.clientWidth,H=zone.clientHeight;
+      if(!W||!H)return;
+      var max=Math.max.apply(null,pts.map(function(p){return p.n;}).concat([1])),pas=pasDe(max),hi=Math.ceil(max/pas)*pas;
+      var m={l:34,r:6,t:12,b:24},w=W-m.l-m.r,h=H-m.t-m.b,slot=w/pts.length,lb=Math.min(24,Math.max(1,slot-(slot>=6?2:1)));
+      var Y=function(v){return m.t+h*(1-v/hi);},s='<svg viewBox="0 0 '+W+' '+H+'" aria-hidden="true">';
+      for(var v=0;v<=hi;v+=pas)s+='<line class="st-grid" x1="'+m.l+'" x2="'+(W-m.r)+'" y1="'+Y(v).toFixed(1)+'" y2="'+Y(v).toFixed(1)+'"/>'+
+        '<text class="st-axe" x="'+(m.l-6)+'" y="'+(Y(v)+3.5).toFixed(1)+'" text-anchor="end">'+nfr(v)+'</text>';
+      pts.forEach(function(p,i){
+        if(!p.n)return;   /* une barre à zéro ne se dessine pas */
+        var x=m.l+i*slot+(slot-lb)/2,y=Y(p.n),b=Y(0),r=Math.min(4,lb/2,b-y);
+        s+='<path class="st-col" data-i="'+i+'" d="M'+x.toFixed(1)+' '+b.toFixed(1)+'V'+(y+r).toFixed(1)+'Q'+x.toFixed(1)+' '+y.toFixed(1)+' '+(x+r).toFixed(1)+' '+y.toFixed(1)+
+          'H'+(x+lb-r).toFixed(1)+'Q'+(x+lb).toFixed(1)+' '+y.toFixed(1)+' '+(x+lb).toFixed(1)+' '+(y+r).toFixed(1)+'V'+b.toFixed(1)+'Z"/>';
+      });
+      [0,Math.floor((pts.length-1)/2),pts.length-1].filter(function(i,k,t){return t.indexOf(i)===k;}).forEach(function(i,k,t){
+        var x=m.l+i*slot+slot/2,a=t.length>1&&k===0?"start":t.length>1&&k===t.length-1?"end":"middle";
+        if(a==="start")x=Math.max(x-slot/2,m.l);
+        if(a==="end")x=Math.min(x+slot/2,W-m.r);
+        s+='<text class="st-axe" x="'+x.toFixed(1)+'" y="'+(H-6)+'" text-anchor="'+a+'">'+pts[i].axe+'</text>';
+      });
+      zone.innerHTML=s+'</svg>';
+      geo={m:m,slot:slot,Y:Y};
+      if(choisi>=0)montrer(choisi);
+    }
+    /* Bulle d'un jour (ou d'une semaine) : au survol, au doigt ou aux flèches du clavier */
+    function montrer(i){
+      if(!geo||i<0||i>=pts.length){cacher();return;}
+      choisi=i;zone.classList.add("survol");
+      zone.querySelectorAll(".st-col").forEach(function(c){c.classList.toggle("on",+c.getAttribute("data-i")===i);});
+      bulle.textContent="";
+      bulle.appendChild(el("b",null,visites(pts[i].n)));
+      bulle.appendChild(document.createTextNode(pts[i].lbl+(pts[i].app?" · dont "+nfr(pts[i].app)+" depuis l’application":"")));
+      bulle.hidden=false;
+      var x=zone.offsetLeft+geo.m.l+i*geo.slot+geo.slot/2,y=zone.offsetTop+geo.Y(pts[i].n)-8;
+      var demi=bulle.offsetWidth/2,larg=zone.parentNode.clientWidth;
+      bulle.style.left=Math.min(Math.max(x,demi+4),larg-demi-4)+"px";
+      bulle.style.top=Math.max(y,bulle.offsetHeight+4)+"px";
+    }
+    function cacher(){
+      choisi=-1;bulle.hidden=true;zone.classList.remove("survol");
+      zone.querySelectorAll(".st-col.on").forEach(function(c){c.classList.remove("on");});
+    }
+    var touche=0;
+    function viser(ev){
+      touche=Date.now();
+      if(!geo)return;
+      var r=zone.getBoundingClientRect(),i=Math.floor((ev.clientX-r.left-geo.m.l)/geo.slot);
+      if(i>=0&&i<pts.length)montrer(i);else cacher();
+    }
+    zone.addEventListener("pointermove",viser);
+    zone.addEventListener("pointerdown",viser);   /* au doigt : un simple toucher montre la bulle */
+    zone.addEventListener("pointerleave",function(ev){if(ev.pointerType==="mouse")cacher();});
+    zone.addEventListener("blur",cacher);
+    zone.addEventListener("focus",function(){if(Date.now()-touche>600)montrer(pts.length-1);});   /* au clavier : le dernier jour */
+    zone.addEventListener("keydown",function(ev){
+      if(ev.key!=="ArrowLeft"&&ev.key!=="ArrowRight")return;
+      ev.preventDefault();
+      montrer(Math.min(pts.length-1,Math.max(0,(choisi<0?pts.length:choisi)+(ev.key==="ArrowLeft"?-1:1))));
+    });
+    /* Classement : le nom, le nombre, et dessous une barre proportionnelle au plus grand */
+    function carte(titre,lignes,nomDe){
+      var c=el("section","st-carte");
+      c.appendChild(el("h3",null,titre));
+      if(!lignes||!lignes.length){c.appendChild(el("p","st-rien","Pas encore de données sur cette période."));return c;}
+      var max=Math.max.apply(null,lignes.map(function(l){return l[1];})),ul=el("ul","st-liste");
+      lignes.forEach(function(l){
+        var li=el("li"),b=el("span","barre");
+        li.appendChild(el("span","nom",nomDe?nomDe(l[0]):l[0]));
+        li.appendChild(el("span","val",nfr(l[1])));
+        b.style.width=(100*l[1]/max)+"%";b.setAttribute("aria-hidden","true");
+        li.appendChild(b);ul.appendChild(li);
+      });
+      c.appendChild(ul);
+      return c;
+    }
+    function tuile(libelle,valeur,detail){
+      var t=el("div","st-tuile");
+      t.appendChild(el("span",null,libelle));t.appendChild(el("b",null,valeur));
+      if(detail)t.appendChild(el("small",null,detail));
+      return t;
+    }
+    function afficher(){
+      var P=stats.periodes[periode];
+      if(!P)return;
+      pts=points();cacher();
+      document.querySelectorAll(".st-periodes button").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.j===periode?"true":"false");});
+      var somme=function(l){return (l||[]).reduce(function(s,x){return s+x[1];},0);},duree=periode+" jours",semaines=periode==="90";
+      var kpi=document.getElementById("st-kpi");
+      kpi.textContent="";
+      kpi.appendChild(tuile("Visites",nfr(P.visites),"sur "+duree));
+      kpi.appendChild(tuile("Depuis l’application",P.visites?Math.round(100*P.app/P.visites)+" %":"–",nfr(P.app)+" visite"+(P.app>1?"s":"")+" de l’appli installée"));
+      kpi.appendChild(tuile("Aperçus de parcours",nfr(somme(P.apercus)),"fenêtres d’aperçu ouvertes"));
+      kpi.appendChild(tuile("Traces GPX",nfr(somme(P.gpx)),"fichiers téléchargés"));
+      document.getElementById("st-titre-jours").textContent=semaines?"Visites par semaine":"Visites par jour";
+      document.getElementById("st-col-date").textContent=semaines?"Semaine":"Jour";
+      var max=pts.reduce(function(a,p){return p.n>a.n?p:a;},pts[0]);
+      zone.setAttribute("aria-label",(semaines?"Visites par semaine":"Visites par jour")+" sur "+duree+" : "+visites(P.visites)+" en tout, au plus "+
+        visites(max.n)+" ("+max.lbl+"). Les flèches gauche et droite parcourent les "+(semaines?"semaines":"jours")+".");
+      var tb=document.getElementById("st-lignes");
+      tb.textContent="";
+      pts.slice().reverse().forEach(function(p){
+        var tr=el("tr");[p.lbl,nfr(p.n),nfr(p.app)].forEach(function(v){tr.appendChild(el("td",null,v));});tb.appendChild(tr);
+      });
+      var g=document.getElementById("st-grille");
+      g.textContent="";
+      g.appendChild(carte("Parcours les plus consultés",P.apercus));
+      g.appendChild(carte("Traces GPX téléchargées",P.gpx));
+      g.appendChild(carte("Rubriques les plus vues",P.rubriques,function(id){return RUBRIQUES[id]||joli(id);}));
+      g.appendChild(carte("D’où viennent les visiteurs",P.provenance));
+      g.appendChild(carte("Appareils",P.appareils));
+      g.appendChild(carte("Clics « S’inscrire » des cyclosportives",P.inscriptions,function(id){return EPREUVES[id]||joli(id);}));
+      dessinerJours();
+    }
+    document.querySelector(".st-periodes").addEventListener("click",function(ev){
+      var b=ev.target.closest("button[data-j]");
+      if(!b||b.dataset.j===periode)return;
+      periode=b.dataset.j;afficher();
+    });
+    var attente=null;
+    window.addEventListener("resize",function(){clearTimeout(attente);attente=setTimeout(function(){if(stats)dessinerJours();},150);});
+    fetch("data/stats.json",{cache:"no-cache"})
+      .then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json();})
+      .then(function(d){
+        if(!d||!d.jours||!d.periodes||!d.jours.some(function(x){return x[1]>0;}))return;   /* pas encore de visite : le message reste */
+        stats=d;boite.hidden=false;vide.hidden=true;
+        document.getElementById("st-exemple").hidden=!d.exemple;
+        zone.setAttribute("tabindex","0");zone.setAttribute("role","img");
+        var g=d.generated?parse(d.generated):null;
+        document.getElementById("st-maj").textContent=(g?"Mis à jour le "+dateFr(g)+" à "+hm(g)+". ":"")+"Mesure d’audience anonyme, sans cookies (GoatCounter).";
+        afficher();
+      })
+      .catch(function(){});
+  })();
+
   /* ---------- Données : affichage immédiat, puis relecture de data/sorties.json ---------- */
   var lastLoad=0;
   function applyData(d){
@@ -2419,3 +2696,4 @@ html.locked{overflow:hidden}
   });
 })();
 </script>
+__STATS__

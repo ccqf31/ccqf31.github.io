@@ -4,7 +4,7 @@ Site statique publié avec GitHub Pages.
 
 ## Contenu du dépôt
 
-- `index.html` : le site (une seule page, sections Le club, Sorties avec la météo, Parcours, Saison, Tour de France, Cyclosportives, Photos, Adhésion, Commande maillot club, Contact, Application mobile).
+- `index.html` : le site (une seule page, sections Le club, Sorties avec la météo, Parcours, Saison, Tour de France, Cyclosportives, Photos, Adhésion, Commande maillot club, Contact, Application mobile, Statistiques d'utilisation).
 - `manifest.webmanifest`, `sw.js`, `icons/` : l'application installable sur Android et iPhone.
 - `data/sorties.json` : les sorties à venir et les parcours du club, lus par la page à chaque ouverture.
 - `gpx/` : les traces GPX proposées au téléchargement (bouton « Télécharger GPX » de chaque aperçu) :
@@ -12,6 +12,7 @@ Site statique publié avec GitHub Pages.
   cyclosportives, écrites par `tools/cyclosportives.py`.
 - `tools/maj_calendrier.py` : met à jour `data/sorties.json` depuis le calendrier Google « FRF Cyclo » et OpenRunner.
 - `.github/workflows/maj-calendrier.yml` : lance cette mise à jour toutes les heures et enregistre `data/sorties.json` et `gpx/`.
+- `tools/statistiques.py` et `.github/workflows/statistiques.yml` : statistiques de visite (GoatCounter) → `data/stats.json`, chaque matin.
 - `tools/cyclosportives.py` : calcule les aperçus des parcours des cyclosportives à partir des traces GPX officielles.
 - `source/` : le modèle de la page (`template.html`), les images (`assets/`) et le script qui assemble le site (`build.py`).
 
@@ -81,6 +82,32 @@ Chaque aperçu de parcours a un bouton « Télécharger GPX ». Le fichier est e
   trace d'après le parcours OpenRunner (L'Ariégeoise), avec le lien vers l'original.
 
 Le fichier se télécharge sous le nom du parcours (« CCQF - Parcours 124 H - Gratentour.gpx »), sans accents.
+
+## Statistiques de visite (GoatCounter)
+
+Le site compte ses visites avec [GoatCounter](https://www.goatcounter.com), sans cookies ni données personnelles :
+pas de bandeau de consentement, une mention en pied de page. Pour l'activer, mettre le code du site GoatCounter
+dans `source/build.py` (`GOATCOUNTER = "ccqf31"` pour ccqf31.goatcounter.com), puis assembler le site. Vide, rien
+n'est compté ; les copies autonomes (`--apercu`) ne comptent jamais.
+
+Ce qui est compté, dans le tableau de bord GoatCounter :
+
+- les visites, celles de l'application installée à part (chemin `/app/`) ;
+- les rubriques vues (`rubrique/sorties`, `rubrique/meteo`, `rubrique/cyclosportive`…), une fois par visite ;
+- les gestes (événements) : `apercu/…` et `gpx/…` par parcours, `garmin/…`, `openrunner/…`, `agenda/…`,
+  `itineraire`, `inscription/…` et `site/…` des cyclosportives, `accueil/venir-rouler-avec-nous`,
+  `tour-de-france/…`, et `lien/…` pour tout lien vers un autre site.
+
+Un bouton se compte en lui donnant un attribut `data-stat="nom/de-l-evenement"`.
+
+La section « Statistiques d'utilisation », en fin de page, montre ces chiffres en graphiques (7, 30 ou 90 jours) :
+visites par jour (par semaine sur 90 jours), part de l'application, parcours consultés, traces GPX téléchargées,
+rubriques vues, provenance, appareils, clics « S'inscrire ». Elle lit `data/stats.json`, que le robot
+`.github/workflows/statistiques.yml` écrit chaque matin avec `tools/statistiques.py`. Il lui faut une clé d'API
+GoatCounter (menu du compte → API, droit « Read statistics »), enregistrée comme secret du dépôt sous le nom
+`GOATCOUNTER_TOKEN` (Settings → Secrets and variables → Actions). Sans clé ni visite, la section affiche un message
+d'attente. Pour essayer la section : `python3 tools/statistiques.py --exemple data/stats.json` écrit des données
+inventées, marquées « Données d'exemple » sur la page (ne pas enregistrer ce fichier).
 
 ## Météo des sorties de la semaine
 
