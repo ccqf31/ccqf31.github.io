@@ -701,8 +701,8 @@ html.locked{overflow:hidden}
       </div>
 
       <div class="cta">
-        <a class="btn btn-yellow" href="#adhesion">Venir rouler avec nous</a>
-        <a class="btn btn-ghost" href="#sorties">Voir les horaires</a>
+        <a class="btn btn-yellow" href="#adhesion" data-stat="accueil/venir-rouler-avec-nous">Venir rouler avec nous</a>
+        <a class="btn btn-ghost" href="#sorties" data-stat="accueil/voir-les-horaires">Voir les horaires</a>
       </div>
     </div>
 
@@ -876,7 +876,7 @@ html.locked{overflow:hidden}
       <!-- Vidéo officielle du Tour de France (Dailymotion xbq70d6). Avec l'identifiant du lecteur Dailymotion du club
            (data-player), elle se lit dans la page avec un bouton plein écran ; sans, la vignette l'ouvre sur letour.fr -->
       <div class="tdf-video" id="tdf-video" data-video="xbq70d6" data-player="" data-titre="Découvrez le parcours 2027">
-        <a class="tdf-launch" href="https://www.letour.fr/fr/video/11631/decouvrez-le-parcours-2027" target="_blank" rel="noopener">
+        <a class="tdf-launch" href="https://www.letour.fr/fr/video/11631/decouvrez-le-parcours-2027" target="_blank" rel="noopener" data-stat="tour-de-france/video-parcours-2027">
           <span class="tdf-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8.5 5.5v13l10.5-6.5z"/></svg></span>
           <span class="tdf-txt"><b>Découvrez le parcours 2027</b><span class="tdf-sous">Vidéo officielle du Tour de France, sur letour.fr ↗</span></span>
         </a>
@@ -912,12 +912,12 @@ html.locked{overflow:hidden}
         <h3 class="h3">L’application officielle du Tour</h3>
         <p class="week-note">Pour suivre la course en temps réel et toutes les étapes en direct, d’après letour.fr. Elle est éditée par A.S.O., l’organisateur du Tour de France.</p>
         <div class="stores tdf-stores">
-          <a class="store" href="https://play.google.com/store/apps/details?id=com.aso.tdf2012int" target="_blank" rel="noopener">
+          <a class="store" href="https://play.google.com/store/apps/details?id=com.aso.tdf2012int" target="_blank" rel="noopener" data-stat="tour-de-france/appli-android">
             <span class="store-logo android">__ANDROID__</span>
             <span class="store-text"><small>Google Play</small><b>Télécharger sur Android</b></span>
             <svg class="store-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>
           </a>
-          <a class="store" href="https://apps.apple.com/app/id1528742741" target="_blank" rel="noopener">
+          <a class="store" href="https://apps.apple.com/app/id1528742741" target="_blank" rel="noopener" data-stat="tour-de-france/appli-iphone">
             <span class="store-logo apple">__APPLE__</span>
             <span class="store-text"><small>App Store</small><b>Télécharger sur iPhone</b></span>
             <svg class="store-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>
@@ -1214,6 +1214,7 @@ html.locked{overflow:hidden}
   <div class="wrap">
     <span class="foot-brand"><span class="logo-tile"><img src="data:image/png;base64,__LOGO__" alt="Quint-Fonsegrives" width="230" height="160"></span><strong>CCQF · Cyclo-Club Quint-Fonsegrives</strong></span>
     <span>Salle de la Marne, 2 rue des Côteaux, 31130 Quint-Fonsegrives</span>
+    __AUDIENCE__
     <span class="attrib">Android est une marque de Google LLC ; le robot Android est reproduit à partir d’une création de Google, sous licence Creative Commons Attribution 3.0. Apple, iPhone et iPad sont des marques d’Apple Inc.</span>
   </div>
 </footer>
@@ -1405,6 +1406,33 @@ html.locked{overflow:hidden}
     return [9,0];
   }
   function stamp(x){return ""+x.getFullYear()+pad(x.getMonth()+1)+pad(x.getDate())+"T"+pad(x.getHours())+pad(x.getMinutes())+"00";}
+  /* ---------- Statistiques (GoatCounter, si le site en a) : un geste compté sous un nom lisible ---------- */
+  function slug(t){return String(t).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");}
+  function stat(nom,titre){
+    try{if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path:nom,title:titre||nom,event:true});}catch(err){}
+  }
+  /* Un clic sur un bouton ou un lien marqué (data-stat), ou sur un lien vers un autre site */
+  document.addEventListener("click",function(ev){
+    var el=ev.target.closest&&ev.target.closest("a,button");
+    if(!el)return;
+    var nom=el.getAttribute("data-stat");
+    if(!nom&&el.tagName==="A"&&el.host&&el.host!==location.host)nom="lien/"+el.host.replace(/^www\./,"");
+    if(nom)stat(nom,(el.textContent||"").replace(/\s+/g," ").trim().slice(0,80));
+  },true);
+  /* Rubriques vues : chacune comptée une fois par visite, quand elle occupe la moitié de l'écran
+     (ou s'affiche à moitié, pour une rubrique plus petite que l'écran) */
+  if("IntersectionObserver" in window){
+    var vues=new IntersectionObserver(function(entrees){
+      entrees.forEach(function(en){
+        if(!en.isIntersecting||en.intersectionRect.height<Math.min(en.boundingClientRect.height,innerHeight)*0.5)return;
+        vues.unobserve(en.target);
+        var h=en.target.querySelector("h2,h3");
+        stat("rubrique/"+en.target.id,h?h.textContent.trim():en.target.id);
+      });
+    },{threshold:[0,0.05,0.1,0.15,0.2,0.3,0.4,0.5,0.6,0.8,1]});
+    ["sorties","meteo","calendrier","parcours","saison","tour","cyclosportive","photos","adhesion","maillot","contact","appli"]
+      .forEach(function(id){var el=document.getElementById(id);if(el)vues.observe(el);});
+  }
   function remplirCarte(carte,r,chg){
     var q=function(c){return carte.querySelector("."+c);};
     var dirDt=q("next-dir-dt"),dirDd=q("next-dir"),ns=q("next-season");
@@ -1419,6 +1447,13 @@ html.locked{overflow:hidden}
     q("next-garmin").hidden=!(parcours&&garmin);if(garmin)q("next-garmin").href=garmin;
     q("next-or").hidden=!(parcours&&or);if(or)q("next-or").href=or;
     q("next-cal").hidden=parcours;q("next-iti").hidden=parcours;
+    if(r){
+      var nomStat=slug(rideTitle(r));
+      q("next-garmin").setAttribute("data-stat","garmin/"+nomStat);
+      q("next-or").setAttribute("data-stat","openrunner/"+nomStat);
+      q("next-cal").setAttribute("data-stat","agenda/"+nomStat);
+    }
+    q("next-iti").setAttribute("data-stat","itineraire");
     if(r){
       var diff=Math.round((dayStart(r.date)-dayStart(now))/864e5);
       q("next-when").textContent=diff===0?"Aujourd’hui":diff===1?"Demain, "+JOURS[r.date.getDay()]:cap(dateFr(r.date));
@@ -1913,6 +1948,9 @@ html.locked{overflow:hidden}
     var g=document.getElementById("sheet-garmin"),o=document.getElementById("sheet-or");
     g.hidden=!info.g;if(info.g)g.href=info.g;
     o.hidden=!P.or;if(P.or)o.href=P.or;
+    var nomStat=slug(info.title);
+    gpx.setAttribute("data-stat","gpx/"+nomStat);g.setAttribute("data-stat","garmin/"+nomStat);o.setAttribute("data-stat","openrunner/"+nomStat);
+    stat("apercu/"+nomStat,info.title);
     sheetTrigger=btn;
     sheet.hidden=false;sheetScrim.hidden=false;
     document.documentElement.classList.add("locked");
@@ -2419,3 +2457,4 @@ html.locked{overflow:hidden}
   });
 })();
 </script>
+__STATS__

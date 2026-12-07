@@ -14,11 +14,24 @@ import base64
 import html
 import io
 import json
+import os
 import re
 from pathlib import Path
 
 VERSION = "1.12.0"
 DATE = "7 décembre 2026"     # date affichée avec la version, dans la section « Application mobile »
+# Statistiques de visite GoatCounter (anonymes, sans cookies) : le code du site, « ccqf31 » pour ccqf31.goatcounter.com.
+# Vide : pas de statistiques. Jamais dans les copies autonomes (--apercu).
+GOATCOUNTER = ""
+
+STATS = """<script>
+  /* Statistiques de visite (GoatCounter) : anonymes, sans cookies ; l'application installée est comptée à part (/app) */
+  window.goatcounter = Object.assign(window.goatcounter || {}, {path: function (p) {
+    return (matchMedia("(display-mode: standalone)").matches || navigator.standalone ? "/app" : "") + p;
+  }});
+</script>
+<script data-goatcounter="https://%s.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+"""
 
 RACINE = Path(__file__).resolve().parent.parent
 SOURCE = RACINE / "source"
@@ -117,6 +130,13 @@ def cyclosportives_traces():
     return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
 
 
+def slug(texte):
+    """« L’Ariégeoise » → « l-ariegeoise » (noms des événements comptés)."""
+    import unicodedata
+    t = "".join(ch for ch in unicodedata.normalize("NFD", texte.lower()) if not unicodedata.combining(ch))
+    return re.sub(r"[^a-z0-9]+", "-", t).strip("-")
+
+
 def titre_parcours(c, p):
     """« La Lapébie · Eth Camino », ou seulement « L’Ariégeoise » pour le parcours qui porte le nom de l'épreuve."""
     return c["nom"] if p["nom"] == c["nom"] else f"{c['nom']} · {p['nom']}"
@@ -159,9 +179,9 @@ def cyclosportives_html():
                else f'<a class="cs-apercu" href="{e(p["page"])}" target="_blank" rel="noopener">Aperçu du parcours ↗</a>'
                if p.get("page") else "") + "</li>"
             for p in c["parcours"])
-        boutons = ((f'<a class="cs-btn primary" href="{e(c["inscription"])}" target="_blank" rel="noopener">S’inscrire ↗</a>'
+        boutons = ((f'<a class="cs-btn primary" href="{e(c["inscription"])}" target="_blank" rel="noopener" data-stat="inscription/{e(slug(c["nom"]))}">S’inscrire ↗</a>'
                     if c.get("inscription") else "")
-                   + f'<a class="cs-btn" href="{e(c["site"])}" target="_blank" rel="noopener">Site officiel ↗</a>')
+                   + f'<a class="cs-btn" href="{e(c["site"])}" target="_blank" rel="noopener" data-stat="site/{e(slug(c["nom"]))}">Site officiel ↗</a>')
         fiches.append(
             f'<article class="cs" data-date="{e(c["date"])}">'
             f'<p class="cs-when">{e(quand.capitalize())} · {e(c["lieu"])}</p>'
@@ -250,7 +270,15 @@ self.addEventListener("fetch", (event) => {
 """
 
 
-def assembler(photos, differe=True):
+def code_stats():
+    """Code GoatCounter du site (la variable d'environnement CCQF_GOATCOUNTER le remplace, pour les essais)."""
+    code = os.environ.get("CCQF_GOATCOUNTER", GOATCOUNTER).strip()
+    if code and not re.fullmatch(r"[a-z0-9-]+", code):
+        raise SystemExit(f"Code GoatCounter invalide : {code!r}")
+    return code
+
+
+def assembler(photos, differe=True, stats=True):
     modele = (SOURCE / "template.html").read_text(encoding="utf-8")
     donnees = json.loads((RACINE / "data" / "sorties.json").read_text(encoding="utf-8"))
     donnees_js = json.dumps(donnees, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
@@ -264,6 +292,9 @@ def assembler(photos, differe=True):
                    .replace("__PHOTOS__", json.dumps([{k: v for k, v in p.items() if k in ("w", "h", "l", "u")} for p in photos],
                                                      ensure_ascii=False).replace("<", "\\u003c"))
                    .replace("__VERSION__", VERSION).replace("__DATE__", DATE)
+                   .replace("__STATS__", STATS % code_stats() if stats and code_stats() else "")
+                   .replace("__AUDIENCE__", "<span>Statistiques de visite anonymes, sans cookies (GoatCounter).</span>"
+                            if stats and code_stats() else "")
                    .replace("__ANDROID__", logo_svg("android")).replace("__APPLE__", logo_svg("apple")))
     reste = re.findall(r"__[A-Z]+__", re.sub(r"data:[^\"]+", "", corps))
     if reste:
@@ -296,7 +327,7 @@ def main():
         # Seules les vignettes sont intégrées : l'agrandissement reprend la vignette, la copie reste légère
         integrees = [dict(p, m="data:image/jpeg;base64," + jpeg_classique(PHOTOS_WEB / "mini" / p["f"]), w=p["mw"], h=p["mh"])
                      for p in photos]
-        apercu = assembler(integrees, differe=False)
+        apercu = assembler(integrees, differe=False, stats=False)
         # Images de la section Tour de France (dossier tour/) intégrées elles aussi dans la copie autonome
         apercu = re.sub(r'src="(tour/[^"]+)"', lambda m: f'src="data:image/{Path(m.group(1)).suffix[1:]};base64,{b64(RACINE / m.group(1))}"', apercu)
         apercu, note = meteo_figee(apercu)

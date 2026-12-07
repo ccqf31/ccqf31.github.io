@@ -82,6 +82,23 @@ Chaque aperçu de parcours a un bouton « Télécharger GPX ». Le fichier est e
 
 Le fichier se télécharge sous le nom du parcours (« CCQF - Parcours 124 H - Gratentour.gpx »), sans accents.
 
+## Statistiques de visite (GoatCounter)
+
+Le site compte ses visites avec [GoatCounter](https://www.goatcounter.com), sans cookies ni données personnelles :
+pas de bandeau de consentement, une mention en pied de page. Pour l'activer, mettre le code du site GoatCounter
+dans `source/build.py` (`GOATCOUNTER = "ccqf31"` pour ccqf31.goatcounter.com), puis assembler le site. Vide, rien
+n'est compté ; les copies autonomes (`--apercu`) ne comptent jamais.
+
+Ce qui est compté, dans le tableau de bord GoatCounter :
+
+- les visites, celles de l'application installée à part (chemin `/app/`) ;
+- les rubriques vues (`rubrique/sorties`, `rubrique/meteo`, `rubrique/cyclosportive`…), une fois par visite ;
+- les gestes (événements) : `apercu/…` et `gpx/…` par parcours, `garmin/…`, `openrunner/…`, `agenda/…`,
+  `itineraire`, `inscription/…` et `site/…` des cyclosportives, `accueil/venir-rouler-avec-nous`,
+  `tour-de-france/…`, et `lien/…` pour tout lien vers un autre site.
+
+Un bouton se compte en lui donnant un attribut `data-stat="nom/de-l-evenement"`.
+
 ## Météo des sorties de la semaine
 
 La page affiche la météo des sorties du mercredi et du dimanche de la semaine en cours (du lundi au dimanche),
