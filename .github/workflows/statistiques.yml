@@ -1,0 +1,40 @@
+# Lit chaque matin les statistiques de visite chez GoatCounter et met à jour data/stats.json,
+# que la section « Statistiques d'utilisation » du site affiche en graphiques.
+# La clé d'API GoatCounter (droit « lire les statistiques ») est le secret GOATCOUNTER_TOKEN du dépôt.
+name: Statistiques d'utilisation
+
+on:
+  schedule:
+    - cron: "43 4 * * *"   # chaque matin, 5 h 43 à Paris l'hiver (6 h 43 l'été)
+  workflow_dispatch:         # bouton « Run workflow » pour une mise à jour à la main
+
+permissions:
+  contents: write
+
+jobs:
+  stats:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Lire les statistiques chez GoatCounter
+        env:
+          GOATCOUNTER_TOKEN: ${{ secrets.GOATCOUNTER_TOKEN }}
+        run: |
+          if [ -z "$GOATCOUNTER_TOKEN" ]; then
+            echo "::notice::Secret GOATCOUNTER_TOKEN absent : statistiques non lues."
+            exit 0
+          fi
+          python tools/statistiques.py
+      - name: Enregistrer les statistiques si elles ont changé
+        run: |
+          if [ -n "$(git status --porcelain data/stats.json)" ]; then
+            git config user.name "statistiques"
+            git config user.email "statistiques@users.noreply.github.com"
+            git add data/stats.json
+            git commit -m "Statistiques d'utilisation mises à jour"
+            git pull --rebase    # le robot du calendrier a pu enregistrer entre-temps
+            git push
+          fi
