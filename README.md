@@ -64,10 +64,10 @@ lue une fois sur geo.api.gouv.fr : supprimer ce fichier pour la relire.
 Quand le calendrier ne donne pas de trace OpenRunner valable pour un parcours (lien absent, ou trace qui ne colle
 pas avec la distance ou les communes annoncées), `tools/maj_calendrier.py` cherche parmi les parcours publics du
 compte OpenRunner du club (« FRFCYCLO ») ceux du même numéro et du même sens, d'après leur nom (« 005 T C »,
-« 113 T v2.0 » : T ou AH pour le sens anti-horaire). Il essaie d'abord la distance la plus proche et ne garde une
-trace que si elle se vérifie comme les autres. La trace retenue est ensuite gardée dans la table `traces` de
-`data/sorties.json`. Un parcours créé sur ce compte avec le bon numéro apparaît donc sur le site à la mise à jour
-horaire suivante, sans toucher au calendrier.
+« 005 AH Montbrun-Montesquieu… » : T ou AH pour le sens anti-horaire). Il essaie d'abord le plus récemment modifié
+(la dernière version du parcours) et ne garde une trace que si elle se vérifie comme les autres. Cette recherche est
+refaite à chaque mise à jour, sans être mémorisée : un parcours créé ou rendu public sur ce compte avec le bon numéro
+apparaît sur le site à la mise à jour horaire suivante, sans toucher au calendrier. Un parcours privé n'est pas vu.
 
 ## Traces GPX à télécharger
 

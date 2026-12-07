@@ -384,7 +384,7 @@ def lire_openrunner(lien):
 
 @functools.lru_cache(maxsize=None)
 def parcours_du_club():
-    """Parcours publics du compte OpenRunner du club, par numéro et sens : {"005T": [(km, lien), …]}."""
+    """Parcours publics du compte OpenRunner du club, par numéro et sens : {"005T": [(km, lien, mise à jour), …]}."""
     trouves, page = {}, 1
     while True:
         d = json.loads(telecharger(OPENRUNNER_CLUB.format(CLUB_OPENRUNNER, page)))
@@ -392,7 +392,7 @@ def parcours_du_club():
             m = TITRE_OPENRUNNER.match(r.get("name") or "")
             if m and not r.get("is_private"):
                 cle = m.group(1).zfill(3) + ("H" if m.group(2).upper() == "H" else "T")
-                trouves.setdefault(cle, []).append((r["length"] / 1000, OPENRUNNER_PAGE.format(r["id"])))
+                trouves.setdefault(cle, []).append((r["length"] / 1000, OPENRUNNER_PAGE.format(r["id"]), r.get("updated_at") or ""))
         if page >= d["meta"]["last_page"]:
             return trouves
         page += 1
@@ -467,14 +467,15 @@ def construire(ics, maintenant, ancien=None):
             p.update(o=lien, pv=pv, km=round(pv["len"] / 1000, 1), dp=pv["up"])
             break
         # Pas de trace valable dans le calendrier : les parcours du même numéro et du même sens publiés par le
-        # compte OpenRunner du club, la distance la plus proche d'abord, retenus s'ils se vérifient
+        # compte OpenRunner du club, le plus récemment modifié d'abord (la dernière version du parcours), retenus
+        # s'ils se vérifient. Cherchés à chaque mise à jour, sans être mémorisés : une nouvelle version les remplace.
         if not p["o"] and (km_annonce or cites):
             try:
                 candidats = parcours_du_club().get(cle, [])
             except Exception as err:
                 print(f"Attention : parcours du compte OpenRunner du club illisibles : {err}", file=sys.stderr)
                 candidats = []
-            for _, lien in sorted(candidats, key=lambda c: abs(c[0] - (km_annonce or c[0]))):
+            for _, lien, _ in sorted(candidats, key=lambda c: (c[2], -abs(c[0] - (km_annonce or c[0]))), reverse=True):
                 if lien in vus:
                     continue
                 vus.add(lien)
@@ -485,10 +486,10 @@ def construire(ics, maintenant, ancien=None):
                     continue
                 if not doute(pv, km_annonce, cites):
                     print(f"Parcours {cle} « {p['nom'] or ''} » : trace trouvée sur le compte OpenRunner du club ({lien}).")
-                    p.update(o=lien, pv=pv, km=round(pv["len"] / 1000, 1), dp=pv["up"])
+                    p.update(o=lien, pv=pv, km=round(pv["len"] / 1000, 1), dp=pv["up"], du_compte=True)
                     break
-        if garmin:      # la table suit la trace retenue (ou l'oublie si aucune ne convient)
-            if p["o"]:
+        if garmin:      # la table suit la trace retenue (ou l'oublie si aucune ne convient, ou si elle vient du compte)
+            if p["o"] and not p.get("du_compte"):
                 traces[garmin.group(1) + cle[3]] = p["o"]
             else:
                 traces.pop(garmin.group(1) + cle[3], None)
