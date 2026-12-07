@@ -83,10 +83,9 @@ a{color:inherit}
 .logo-tile{flex:none;display:grid;place-items:center;background:var(--logo-bg);border-radius:6px;padding:4px 6px;line-height:0}
 .logo-tile img{display:block;height:40px;width:auto}
 .nav{display:flex;gap:.15rem}
-.nav a.nav-tel{display:none}   /* « Statistiques » : seulement dans le menu du téléphone, le menu d'ordinateur est plein */
-.nav a{font-family:var(--display);font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:1rem;text-decoration:none;padding:.4rem .7rem;border-radius:4px;color:var(--on-vert);white-space:nowrap}
+.nav a{font-family:var(--display);font-weight:700;text-transform:uppercase;letter-spacing:.045em;font-size:1rem;text-decoration:none;padding:.4rem .5rem;border-radius:4px;color:var(--on-vert);white-space:nowrap}
 @media (hover:hover){.nav a:hover{background:var(--vert-line)}}
-@media (max-width:1400px){.nav a{padding:.4rem .5rem;letter-spacing:.045em}}
+@media (max-width:1400px){.nav a{font-size:.9rem;padding:.4rem;letter-spacing:.04em}}   /* 12 rubriques sur une ligne jusqu'au bouton ☰ */
 .menu-btn{display:none;align-items:center;gap:.5rem;min-height:44px;font:700 1rem var(--display);text-transform:uppercase;letter-spacing:.06em;color:var(--on-vert);background:transparent;border:1px solid var(--vert-line);border-radius:4px;padding:.45rem .9rem;cursor:pointer;flex:none}
 .menu-btn i{display:block;width:16px;height:2px;background:currentColor;box-shadow:0 5px 0 currentColor,0 -5px 0 currentColor}
 @media (max-width:1290px){
@@ -94,7 +93,6 @@ a{color:inherit}
   .nav{display:none;position:absolute;left:0;right:0;top:100%;flex-direction:column;gap:0;background:var(--vert);border-bottom:1px solid var(--vert-line);padding-block:.25rem 1rem;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));max-height:calc(100dvh - 80px);overflow-y:auto;overscroll-behavior:contain}
   .top.open .nav{display:flex}
   .nav a{display:flex;align-items:center;min-height:47px;padding:0 .25rem;font-size:1.2rem;border-bottom:1px solid var(--vert-line);border-radius:0}
-  .nav a.nav-tel{display:flex}
 }
 .scrim{position:fixed;inset:0;z-index:19;background:var(--shadow)}
 
@@ -698,7 +696,7 @@ html.locked{overflow:hidden}
       <a href="#maillot">Commande maillot club</a>
       <a href="#contact">Contact</a>
       <a href="#appli">Application mobile</a>
-      <a class="nav-tel" href="#statistiques">Statistiques</a>
+      <a href="#statistiques">Statistiques</a>
     </nav>
   </div>
 </header>
