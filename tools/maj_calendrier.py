@@ -40,6 +40,8 @@ DEJA_PARTIES = datetime.timedelta(hours=4)       # sorties en cours gardées dan
 HISTORIQUE = datetime.timedelta(days=3 * 365)    # sorties passées relues pour retrouver les traces OpenRunner
 PROGRAMME = datetime.timedelta(days=365)         # bibliothèque : les parcours au programme des 12 prochains mois
 SORTIE = Path(__file__).resolve().parent.parent / "data" / "sorties.json"
+RACINE = Path(__file__).resolve().parent.parent
+GPX = RACINE / "gpx"   # traces GPX à télécharger, une par parcours (gpx/ccqf-… pour le club)
 
 # « Parcours 029 AH Lacougotte 78km Garmin », « Parcours 012H v2.1 Garmin », « Parcours 57 T L »…
 # H : sens horaire ; AH (anciennement T) : sens anti-horaire, noté T dans data/sorties.json
@@ -245,6 +247,66 @@ def doute(pv, km_annonce, cites):
     return None
 
 
+def gpx(nom, points, altitudes, source=None):
+    """Texte d'un fichier GPX : une trace, points (latitude, longitude) et altitude en mètres de chacun."""
+    e = lambda t: html.escape(t, quote=True)
+    lien = f'<link href="{e(source)}"><text>Trace d’origine</text></link>' if source else ""
+    lignes = ['<?xml version="1.0" encoding="UTF-8"?>',
+              '<gpx version="1.1" creator="CCQF · Cyclo-Club Quint-Fonsegrives (ccqf31.github.io)" '
+              'xmlns="http://www.topografix.com/GPX/1/1">',
+              f" <metadata><name>{e(nom)}</name>{lien}</metadata>",
+              f" <trk><name>{e(nom)}</name><trkseg>"]
+    lignes += [f'  <trkpt lat="{la:.5f}" lon="{lo:.5f}"><ele>{a:.0f}</ele></trkpt>' for (la, lo), a in zip(points, altitudes)]
+    return "\n".join(lignes + [" </trkseg></trk>", "</gpx>", ""])
+
+
+def gpx_openrunner(trace, nom, source=None):
+    """GPX d'une trace OpenRunner (lire_openrunner) : tracé complet, altitude de chaque point interpolée
+    sur le profil OpenRunner (une altitude tous les 100 m)."""
+    points = [(la / 1e5, lo / 1e5) for la, lo in decoder(trace["shape"], 2)]
+    el = [v for (v,) in decoder(trace["el"], 1)]
+    kx, ky = 111320 * math.cos(math.radians(points[0][0])), 110540    # mètres par degré
+    cumul = [0.0]
+    for (ya, xa), (yb, xb) in zip(points, points[1:]):
+        cumul.append(cumul[-1] + math.hypot((xb - xa) * kx, (yb - ya) * ky))
+    echelle = trace["len"] / (cumul[-1] or 1) / trace["step"]
+    altitudes = []
+    for d in cumul:
+        i = d * echelle
+        j = min(int(i), len(el) - 1)
+        k = min(j + 1, len(el) - 1)
+        altitudes.append(el[j] + (i - j) * (el[k] - el[j]))
+    return gpx(nom, points, altitudes, source)
+
+
+def fichiers_gpx(lib):
+    """Écrit les traces GPX de la bibliothèque qui manquent dans gpx/ (une fois pour toutes : le nom du fichier
+    contient le numéro de la trace OpenRunner) et retire celles qui ne servent plus. Un parcours dont la trace
+    n'a pas pu être écrite perd son bouton de téléchargement."""
+    GPX.mkdir(exist_ok=True)
+    gardes = set()
+    for p in lib:
+        if not p.get("x"):
+            continue
+        fichier = RACINE / p["x"]
+        if not fichier.exists():
+            m = re.search(r"-(\d+)(-envers)?\.gpx$", p["x"])
+            source = OPENRUNNER_PAGE.format(m.group(1))
+            try:
+                trace = lire_openrunner(source)
+                trace = a_l_envers(trace) if m.group(2) else trace
+                titre = f"CCQF · Parcours {p['n']} {'AH' if p['s'] == 'T' else 'H'}" + (f" · {p['nom']}" if p["nom"] else "")
+                fichier.write_text(gpx_openrunner(trace, titre, source), encoding="utf-8")
+            except Exception as err:
+                print(f"Attention : trace GPX impossible pour le parcours {p['n']}{p['s']} : {err}", file=sys.stderr)
+                del p["x"]
+                continue
+        gardes.add(fichier.name)
+    for fichier in GPX.glob("ccqf-*.gpx"):
+        if fichier.name not in gardes:
+            fichier.unlink()
+
+
 def a_l_envers(trace):
     """La même trace parcourue dans l'autre sens : profil et tracé retournés, montée et descente échangées.
     Sans lien OpenRunner : il ouvrirait la trace dans le sens opposé."""
@@ -424,6 +486,12 @@ def construire(ics, maintenant, ancien=None):
         if p and not p["o"] and biblio.get(source, {}).get("pv"):
             p["pv"] = apercu_a_l_envers(biblio[source]["pv"])
             p["km"], p["dp"] = round(p["pv"]["len"] / 1000, 1), p["pv"]["up"]
+            p["x"] = f"gpx/ccqf-{cle[:3]}-{'AH' if cle[3] == 'T' else 'H'}-{ID_OPENRUNNER.search(biblio[source]['o']).group(1)}-envers.gpx"
+
+    # Trace GPX à télécharger : un fichier par parcours, nommé d'après sa trace OpenRunner (écrit par fichiers_gpx)
+    for cle, p in biblio.items():
+        if p["o"]:
+            p["x"] = f"gpx/ccqf-{cle[:3]}-{'AH' if cle[3] == 'T' else 'H'}-{ID_OPENRUNNER.search(p['o']).group(1)}.gpx"
 
     # Principaux villages de chaque parcours, d'après le tracé de son aperçu et son nom
     try:
@@ -445,7 +513,8 @@ def construire(ics, maintenant, ancien=None):
                 "o": e["openrunner"], "km": e["km"], "dp": e["dp"]} for e in a_venir],
         "lib": [{"n": p["n"], "s": p["s"], "nom": p["nom"], "v": "".join(sorted(p["v"])), "km": p["km"], "dp": p["dp"],
                  "g": p["g"], "o": p["o"], "next": jour(p["next"]),
-                 **({"pv": p["pv"]} if p.get("pv") else {}), **({"vi": p["vi"]} if p.get("vi") else {})}
+                 **({"pv": p["pv"]} if p.get("pv") else {}), **({"vi": p["vi"]} if p.get("vi") else {}),
+                 **({"x": p["x"]} if p.get("x") else {})}
                 for _, p in sorted(biblio.items())],
         "prof": profils,
         "traces": dict(sorted(traces.items())),
@@ -465,6 +534,7 @@ def main():
     donnees = construire(ics, maintenant, ancien)
     if not donnees["up"]:
         sys.exit("Aucune sortie à venir dans le calendrier : fichier conservé.")
+    fichiers_gpx(donnees["lib"])
 
     if {k: v for k, v in ancien.items() if k != "generated"} == donnees:
         print("Calendrier inchangé : rien à faire.")

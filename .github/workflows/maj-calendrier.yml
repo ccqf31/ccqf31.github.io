@@ -1,4 +1,4 @@
-# Lit le calendrier Google FRF Cyclo toutes les heures et met à jour data/sorties.json.
+# Lit le calendrier Google FRF Cyclo toutes les heures et met à jour data/sorties.json (et les traces GPX de gpx/).
 # Si le fichier change, il est enregistré dans le dépôt et le site en ligne se met à jour.
 name: Mise à jour du calendrier des sorties
 
@@ -20,12 +20,12 @@ jobs:
           python-version: "3.12"
       - run: pip install -r tools/requirements.txt
       - run: python tools/maj_calendrier.py
-      - name: Enregistrer le calendrier s'il a changé
+      - name: Enregistrer le calendrier et les traces GPX s'ils ont changé
         run: |
-          if [ -n "$(git status --porcelain data/sorties.json)" ]; then
+          if [ -n "$(git status --porcelain data/sorties.json gpx)" ]; then
             git config user.name "maj-calendrier"
             git config user.email "maj-calendrier@users.noreply.github.com"
-            git add data/sorties.json
+            git add -A data/sorties.json gpx
             git commit -m "Calendrier des sorties mis à jour"
             git push
           fi

@@ -7,8 +7,11 @@ Site statique publié avec GitHub Pages.
 - `index.html` : le site (une seule page, sections Le club, Sorties avec la météo, Parcours, Saison, Tour de France, Cyclosportives, Photos, Adhésion, Commande maillot club, Contact, Application mobile).
 - `manifest.webmanifest`, `sw.js`, `icons/` : l'application installable sur Android et iPhone.
 - `data/sorties.json` : les sorties à venir et les parcours du club, lus par la page à chaque ouverture.
+- `gpx/` : les traces GPX proposées au téléchargement (bouton « Télécharger GPX » de chaque aperçu) :
+  `gpx/ccqf-…` pour les parcours du club, écrites par `tools/maj_calendrier.py` ; `gpx/cyclo-…` pour les
+  cyclosportives, écrites par `tools/cyclosportives.py`.
 - `tools/maj_calendrier.py` : met à jour `data/sorties.json` depuis le calendrier Google « FRF Cyclo » et OpenRunner.
-- `.github/workflows/maj-calendrier.yml` : lance cette mise à jour toutes les heures.
+- `.github/workflows/maj-calendrier.yml` : lance cette mise à jour toutes les heures et enregistre `data/sorties.json` et `gpx/`.
 - `tools/cyclosportives.py` : calcule les aperçus des parcours des cyclosportives à partir des traces GPX officielles.
 - `source/` : le modèle de la page (`template.html`), les images (`assets/`) et le script qui assemble le site (`build.py`).
 
@@ -55,6 +58,19 @@ L'aperçu de chaque tracé nomme ses principaux villages : d'abord les communes 
 puis les plus peuplées parmi celles dont la mairie est à moins de 600 m du tracé. La liste des communes
 (Haute-Garonne et départements voisins, avec la position de leur mairie) est gardée dans `tools/communes.json`,
 lue une fois sur geo.api.gouv.fr : supprimer ce fichier pour la relire.
+
+## Traces GPX à télécharger
+
+Chaque aperçu de parcours a un bouton « Télécharger GPX ». Le fichier est enregistré sur le site, dans `gpx/` :
+
+- parcours du club : `tools/maj_calendrier.py` écrit une fois pour toutes la trace de chaque parcours de la
+  bibliothèque qui a une trace OpenRunner vérifiée (tracé complet, altitude d'après OpenRunner). Le nom du fichier
+  contient le numéro de la trace OpenRunner : si le lien change, un nouveau fichier est écrit et l'ancien retiré.
+  Un parcours sans trace OpenRunner (lien Garmin seulement) n'a pas de bouton ;
+- cyclosportives : `tools/cyclosportives.py` copie le fichier GPX de l'organisateur (La Lapébie) ou écrit la
+  trace d'après le parcours OpenRunner (L'Ariégeoise), avec le lien vers l'original.
+
+Le fichier se télécharge sous le nom du parcours (« CCQF - Parcours 124 H - Gratentour.gpx »), sans accents.
 
 ## Météo des sorties de la semaine
 

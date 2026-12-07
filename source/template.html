@@ -355,6 +355,7 @@ a.store{text-decoration:none}
 .sheet-links{display:flex;flex-wrap:wrap;gap:.6rem}
 .sheet-links a{flex:1 1 12rem;display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:48px;padding:.5rem 1rem;border:1px solid var(--line);border-radius:6px;text-decoration:none;font-weight:600;color:var(--ink)}
 .sheet-links a.primary{background:var(--vert);border-color:var(--vert);color:var(--on-vert)}
+.sheet-links svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media (hover:hover){.sheet-links a:hover{border-color:var(--muted)}.sheet-links a.primary:hover{filter:brightness(1.08)}}
 html.locked{overflow:hidden}
 .cal-side{display:flex;flex-direction:column;gap:.65rem;min-width:0}
@@ -1261,7 +1262,7 @@ html.locked{overflow:hidden}
   <div class="sheet-links">
     <a class="primary" id="sheet-garmin" href="https://connect.garmin.com/" target="_blank" rel="noopener">Ouvrir dans Garmin Connect</a>
     <a id="sheet-or" href="https://www.openrunner.com/" target="_blank" rel="noopener">Ouvrir dans OpenRunner</a>
-    <a id="sheet-gpx" href="#" target="_blank" rel="noopener" hidden>Trace GPX officielle</a>
+    <a id="sheet-gpx" href="#" download hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>Télécharger GPX</a>
   </div>
 </div>
 
@@ -1877,8 +1878,15 @@ html.locked{overflow:hidden}
       return [r.nom,"km\u00a0"+String(r.annonce).replace(".",",")];}));
     sheetMap.setAttribute("aria-label","Tracé GPS du "+info.title+(info.sens?", "+info.sens:"")+" : parcours de "+kmText(P)+" km au départ "+(info.depart?"de "+info.depart:"de la mairie de Quint-Fonsegrives")+".");
     document.getElementById("sheet-legend").textContent=info.legende||LEGENDE_CLUB;
+    /* Trace GPX du parcours, enregistrée sur le site (gpx/), téléchargée sous le nom du parcours */
     var gpx=document.getElementById("sheet-gpx");
-    gpx.hidden=!info.gpx;if(info.gpx)gpx.href=info.gpx;
+    gpx.hidden=!info.x;
+    if(info.x){
+      gpx.href=info.x;
+      /* nom de fichier sans accents ni signes spéciaux : certains téléphones et ordinateurs les refusent */
+      gpx.setAttribute("download",((info.club?"CCQF - ":"")+info.title).normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+        .replace(/\s*·\s*/g," - ").replace(/[’‘]/g,"'").replace(/[^A-Za-z0-9 '._-]/g,"")+".gpx");
+    }
     var g=document.getElementById("sheet-garmin"),o=document.getElementById("sheet-or");
     g.hidden=!info.g;if(info.g)g.href=info.g;
     o.hidden=!P.or;if(P.or)o.href=P.or;
@@ -1888,16 +1896,21 @@ html.locked{overflow:hidden}
     renderSheetMap();
     sheetClose.focus();
   }
+  /* Parcours de la bibliothèque correspondant au titre d'une sortie (« Parcours 124 H … ») */
+  function libDe(t){
+    var m=NUM.exec(t||""),key=m&&("00"+m[1]).slice(-3)+dirOf(m);
+    return key?DATA.lib.filter(function(x){return x.n+x.s===key;})[0]:null;
+  }
   function openSheet(e,btn){
-    var P=profileFor(e.t);
-    if(P)showSheet(P,{when:cap(dateFr(e.date))+" · départ "+hm(e.date),title:rideTitle(e),sens:sens(e.t),g:e.g},btn);
+    var P=profileFor(e.t),p=libDe(e.t);
+    if(P)showSheet(P,{when:cap(dateFr(e.date))+" · départ "+hm(e.date),title:rideTitle(e),sens:sens(e.t),g:e.g,x:p&&p.x,club:true},btn);
   }
   function openLibSheet(key,btn){
     var p=DATA.lib.filter(function(x){return x.n+x.s===key;})[0],P=libProfile(p);
     if(!P)return;
     var nx=soonDate(p),prochaine=p.next?parse(p.next):null;
     showSheet(P,{when:nx?"Au programme le "+dateFr(nx):prochaine?"Prochaine sortie : "+MOIS[prochaine.getMonth()]+" "+prochaine.getFullYear():"Bibliothèque des parcours",
-      title:"Parcours "+p.n+" "+LETTRE[p.s]+(p.nom?" · "+p.nom:""),sens:SENS[p.s],g:p.g},btn);
+      title:"Parcours "+p.n+" "+LETTRE[p.s]+(p.nom?" · "+p.nom:""),sens:SENS[p.s],g:p.g,x:p.x,club:true},btn);
   }
   libEl.addEventListener("click",function(ev){
     var b=ev.target.closest("button.dir-ap");
@@ -2346,7 +2359,7 @@ html.locked{overflow:hidden}
         min:t.min,max:t.max,peakI:el.indexOf(Math.max.apply(null,el)),up:t.dp||t.up,vi:villagesOf(t.vi),or:t.openrunner,
         cols:(t.cols||[]).map(function(c){return {nom:c[0],alt:c[1],km:c[2],pt:[c[3]/1e5,c[4]/1e5]};}),
         ravitos:(t.ravitos||[]).map(function(r){return {nom:r[0],km:r[1],pt:[r[2]/1e5,r[3]/1e5],annonce:r[4]};})};
-      showSheet(P,{when:cap(t.quand),title:t.titre,sens:"",g:null,gpx:t.gpx,depart:t.depart,arrivee:t.arrivee,biere:true,
+      showSheet(P,{when:cap(t.quand),title:t.titre,sens:"",g:null,x:t.x,depart:t.depart,arrivee:t.arrivee,biere:true,
         legende:"Point jaune : départ "+(t.arrivee?"à "+t.depart+", point noir : arrivée à "+t.arrivee:"et arrivée à "+t.depart)+". Les flèches donnent le sens du parcours, les pastilles les kilomètres, les petits points les principaux villages français traversés"+((t.cols||[]).length?", les triangles les cols":"")+
           ((t.ravitos||[]).length?", les bananes les ravitaillements":"")+", la pinte l’arrivée. Tracé d’après "+(t.gpx?"la trace GPX":"le parcours OpenRunner")+" de l’organisateur."},b);
     });

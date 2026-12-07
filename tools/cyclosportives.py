@@ -10,6 +10,9 @@ Cols : ceux qu'OpenRunner donne pour le parcours ; pour une trace GPX, ceux que 
 dans « cols » (nom, km annoncé par l'organisateur, altitude officielle facultative), placés au point le plus
 haut de la trace à moins de 2 km du kilomètre annoncé.
 
+Traces GPX à télécharger (gpx/cyclo-…) : copie du fichier de l'organisateur pour une trace GPX, fichier écrit
+d'après le parcours OpenRunner sinon (avec le lien vers l'original).
+
 Ravitaillements : ceux que l'auteur du parcours OpenRunner a posés (symbole « ravitaillement ») ; pour une trace
 GPX, ceux que la fiche liste dans « ravitos » (nom, km du road book). Un ravitaillement qui porte le nom d'un
 col est placé au sommet de ce col.
@@ -160,21 +163,34 @@ def apercu_openrunner(lien, nom):
     return pv
 
 
+def nom_fichier(epreuve, parcours):
+    """gpx/cyclo-2027-la-lapebie-eth-gran-camin.gpx"""
+    mots = M.normaliser(f"{epreuve['date'][:4]} {epreuve['nom']} {parcours['nom']}").split()
+    return "gpx/cyclo-" + "-".join("".join(c for c in m if c.isalnum()) for m in mots) + ".gpx"
+
+
 def main():
     epreuves = json.loads(EPREUVES.read_text(encoding="utf-8"))
     anciennes = json.loads(TRACES.read_text(encoding="utf-8")) if TRACES.exists() else {}
     traces = {}
+    M.GPX.mkdir(exist_ok=True)
     for epreuve in epreuves:
         for p in epreuve["parcours"]:
             lien = p.get("gpx") or p.get("openrunner")
             if not lien:
                 continue
+            fichier = traces[lien]["x"] if lien in traces else nom_fichier(epreuve, p)   # même trace, même fichier
             try:
                 if p.get("gpx"):
-                    trace = apercu_gpx(lire_gpx(M.telecharger(lien).decode("utf-8", "replace")), p.get("lieux") or p["nom"],
+                    brut = M.telecharger(lien)
+                    trace = apercu_gpx(lire_gpx(brut.decode("utf-8", "replace")), p.get("lieux") or p["nom"],
                                        p.get("cols", ()), p.get("ravitos", ()))
+                    (M.RACINE / fichier).write_bytes(brut)          # le fichier de l'organisateur, tel quel
                 else:
                     trace = apercu_openrunner(lien, p.get("lieux") or p["nom"])
+                    titre = f"{epreuve['nom']} {epreuve['date'][:4]} · {p['nom']}"
+                    (M.RACINE / fichier).write_text(M.gpx_openrunner(M.lire_openrunner(lien), titre, lien), encoding="utf-8")
+                trace["x"] = fichier
             except Exception as err:   # trace indisponible : on garde l'aperçu précédent s'il existe
                 print(f"Attention : {epreuve['nom']} · {p['nom']} : {err}")
                 if lien in anciennes:
@@ -186,6 +202,11 @@ def main():
                   + (", ".join(f"{c[0]} {c[1]} m km {c[2]}" for c in trace["cols"]) or "aucun")
                   + ", ravitaillements : " + (", ".join(f"{r[0]} km {r[1]}" for r in trace["ravitos"]) or "aucun"))
     TRACES.write_text(json.dumps(traces, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    # Traces GPX des parcours qui ne sont plus au programme : retirées
+    gardes = {t["x"].split("/")[-1] for t in traces.values() if t.get("x")}
+    for vieux in M.GPX.glob("cyclo-*.gpx"):
+        if vieux.name not in gardes:
+            vieux.unlink()
 
 
 if __name__ == "__main__":

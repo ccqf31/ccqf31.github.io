@@ -147,7 +147,8 @@
     138905,
     106
    ]
-  ]
+  ],
+  "x": "gpx/cyclo-2027-l-ariegeoise-l-ariegeoise.gpx"
  },
  "https://www.openrunner.com/route-details/25654405": {
   "len": 106835,
@@ -269,7 +270,8 @@
     138905,
     62
    ]
-  ]
+  ],
+  "x": "gpx/cyclo-2027-l-ariegeoise-la-mountagnole.gpx"
  },
  "https://www.openrunner.com/route-details/25654426": {
   "len": 89613,
@@ -363,7 +365,8 @@
     141777,
     49
    ]
-  ]
+  ],
+  "x": "gpx/cyclo-2027-l-ariegeoise-la-rapaillou.gpx"
  },
  "https://www.openrunner.com/route-details/25654454": {
   "len": 56493,
@@ -424,7 +427,8 @@
     151622,
     29
    ]
-  ]
+  ],
+  "x": "gpx/cyclo-2027-l-ariegeoise-la-passejade.gpx"
  },
  "https://lalapebie.fr/docs/eth-gran-camin-2027.gpx": {
   "len": 121691,
@@ -511,7 +515,8 @@
     66013,
     95
    ]
-  ]
+  ],
+  "x": "gpx/cyclo-2027-la-lapebie-eth-gran-camin.gpx"
  },
  "https://lalapebie.fr/docs/eth-camino-2027.gpx": {
   "len": 104889,
@@ -598,7 +603,8 @@
     66013,
     95
    ]
-  ]
+  ],
+  "x": "gpx/cyclo-2027-la-lapebie-eth-camino.gpx"
  },
  "https://lalapebie.fr/docs/eth-pitchoun-2027.gpx": {
   "len": 57935,
@@ -657,6 +663,7 @@
     66013,
     47.8
    ]
-  ]
+  ],
+  "x": "gpx/cyclo-2027-la-lapebie-eth-pitchoun.gpx"
  }
 }
