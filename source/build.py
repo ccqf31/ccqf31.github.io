@@ -22,7 +22,7 @@ VERSION = "1.12.0"
 DATE = "7 décembre 2026"     # date affichée avec la version, dans la section « Application mobile »
 # Statistiques de visite GoatCounter (anonymes, sans cookies) : le code du site, « ccqf31 » pour ccqf31.goatcounter.com.
 # Vide : pas de statistiques. Jamais dans les copies autonomes (--apercu).
-GOATCOUNTER = ""
+GOATCOUNTER = "ccqf31"
 
 STATS = """<script>
   /* Statistiques de visite (GoatCounter) : anonymes, sans cookies ; l'application installée est comptée à part (/app) */
