@@ -18,7 +18,7 @@ import os
 import re
 from pathlib import Path
 
-VERSION = "1.13.0"
+VERSION = "1.13.1"
 DATE = "7 décembre 2026"     # date affichée avec la version, dans la section « Application mobile »
 # Statistiques de visite GoatCounter (anonymes, sans cookies) : le code du site, « ccqf31 » pour ccqf31.goatcounter.com.
 # Vide : pas de statistiques. Jamais dans les copies autonomes (--apercu).
