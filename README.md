@@ -59,6 +59,16 @@ puis les plus peuplées parmi celles dont la mairie est à moins de 600 m du tra
 (Haute-Garonne et départements voisins, avec la position de leur mairie) est gardée dans `tools/communes.json`,
 lue une fois sur geo.api.gouv.fr : supprimer ce fichier pour la relire.
 
+## Traces cherchées sur le compte OpenRunner du club
+
+Quand le calendrier ne donne pas de trace OpenRunner valable pour un parcours (lien absent, ou trace qui ne colle
+pas avec la distance ou les communes annoncées), `tools/maj_calendrier.py` cherche parmi les parcours publics du
+compte OpenRunner du club (« FRFCYCLO ») ceux du même numéro et du même sens, d'après leur nom (« 005 T C »,
+« 113 T v2.0 » : T ou AH pour le sens anti-horaire). Il essaie d'abord la distance la plus proche et ne garde une
+trace que si elle se vérifie comme les autres. La trace retenue est ensuite gardée dans la table `traces` de
+`data/sorties.json`. Un parcours créé sur ce compte avec le bon numéro apparaît donc sur le site à la mise à jour
+horaire suivante, sans toucher au calendrier.
+
 ## Traces GPX à télécharger
 
 Chaque aperçu de parcours a un bouton « Télécharger GPX ». Le fichier est enregistré sur le site, dans `gpx/` :

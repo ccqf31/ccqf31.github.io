@@ -33,6 +33,11 @@ import recurring_ical_events
 ICS_URL = "https://calendar.google.com/calendar/ical/frfcyclo%40gmail.com/public/basic.ics"
 OPENRUNNER_API = "https://api.openrunner.com/api/v2/routes/{}"
 OPENRUNNER_PAGE = "https://www.openrunner.com/route-details/{}"
+# Parcours publiés par le compte OpenRunner du club (« FRFCYCLO ») : on y cherche la trace d'un parcours
+# quand le calendrier n'en donne pas (nom du parcours sur OpenRunner : « 005 T C », « 113 T v2.0 »…)
+CLUB_OPENRUNNER = "0139e28e-c8e0-7023-87e0-bf3134c94d55"
+OPENRUNNER_CLUB = "https://api.openrunner.com/api/v2/users/{}/routes?per_page=100&page={}"
+TITRE_OPENRUNNER = re.compile(r"^\s*0*(\d{1,3})\s*(AH|H|T)\b", re.I)
 TZ = ZoneInfo("Europe/Paris")
 NB_SORTIES = 4                                   # sorties du dimanche détaillées dans la page
 JOURS_A_VENIR = 60                               # fenêtre de la liste des événements à venir
@@ -377,6 +382,22 @@ def lire_openrunner(lien):
     }
 
 
+@functools.lru_cache(maxsize=None)
+def parcours_du_club():
+    """Parcours publics du compte OpenRunner du club, par numéro et sens : {"005T": [(km, lien), …]}."""
+    trouves, page = {}, 1
+    while True:
+        d = json.loads(telecharger(OPENRUNNER_CLUB.format(CLUB_OPENRUNNER, page)))
+        for r in d["data"]:
+            m = TITRE_OPENRUNNER.match(r.get("name") or "")
+            if m and not r.get("is_private"):
+                cle = m.group(1).zfill(3) + ("H" if m.group(2).upper() == "H" else "T")
+                trouves.setdefault(cle, []).append((r["length"] / 1000, OPENRUNNER_PAGE.format(r["id"])))
+        if page >= d["meta"]["last_page"]:
+            return trouves
+        page += 1
+
+
 def construire(ics, maintenant, ancien=None):
     cal = icalendar.Calendar.from_ical(ics)
     tous = recurring_ical_events.of(cal).between(maintenant - HISTORIQUE, maintenant + datetime.timedelta(days=400))
@@ -445,6 +466,27 @@ def construire(ics, maintenant, ancien=None):
                 continue
             p.update(o=lien, pv=pv, km=round(pv["len"] / 1000, 1), dp=pv["up"])
             break
+        # Pas de trace valable dans le calendrier : les parcours du même numéro et du même sens publiés par le
+        # compte OpenRunner du club, la distance la plus proche d'abord, retenus s'ils se vérifient
+        if not p["o"] and (km_annonce or cites):
+            try:
+                candidats = parcours_du_club().get(cle, [])
+            except Exception as err:
+                print(f"Attention : parcours du compte OpenRunner du club illisibles : {err}", file=sys.stderr)
+                candidats = []
+            for _, lien in sorted(candidats, key=lambda c: abs(c[0] - (km_annonce or c[0]))):
+                if lien in vus:
+                    continue
+                vus.add(lien)
+                try:
+                    pv = deja.get(lien) or apercu(lire_openrunner(lien))
+                except Exception as err:
+                    print(f"Attention : aperçu impossible pour le parcours {cle} ({lien}) : {err}", file=sys.stderr)
+                    continue
+                if not doute(pv, km_annonce, cites):
+                    print(f"Parcours {cle} « {p['nom'] or ''} » : trace trouvée sur le compte OpenRunner du club ({lien}).")
+                    p.update(o=lien, pv=pv, km=round(pv["len"] / 1000, 1), dp=pv["up"])
+                    break
         if garmin:      # la table suit la trace retenue (ou l'oublie si aucune ne convient)
             if p["o"]:
                 traces[garmin.group(1) + cle[3]] = p["o"]
